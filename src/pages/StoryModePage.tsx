@@ -1,156 +1,146 @@
-import { useState } from 'react';
+import { BookOpen, Check, Hourglass, Lock, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { BackLink } from '../components/BackLink';
 import { Layout } from '../components/Layout';
-import { chapters } from '../data/chapters';
+import { StoryArt } from '../components/StoryArt';
+import { chapters, isWritten } from '../data/chapters';
 import { useChapterProgress } from '../hooks/useChapterProgress';
-import { CHAPTER_ARTWORK, STORY_MODE_IMAGES } from '../constants';
-import { motion } from 'framer-motion';
+import type { Chapter } from '../types/chapterTypes';
 
-function ChapterImage({ chapterId, isComplete }: { chapterId: string; isComplete: boolean }) {
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState(false);
-  const src = CHAPTER_ARTWORK[chapterId];
-  const showImg = src && !error;
+const chapterRange = (from: number, to: number) =>
+  from === to ? `Chapter ${from} is` : `Chapters ${from} to ${to} are`;
+
+/** Says which chapters can be played. Chapters are written in order. */
+const AVAILABILITY = (() => {
+  const ready = chapters.filter(isWritten).length;
+  if (ready === chapters.length) return `All ${ready} chapters are ready to play.`;
+  return `${chapterRange(1, ready)} ready to play. ${chapterRange(ready + 1, chapters.length)} still in the works.`;
+})();
+
+/** A chapter the player has reached, with its artwork and what to do next. */
+function OpenChapter({ chapter, solved }: { chapter: Chapter; solved: number }) {
+  const total = chapter.puzzles.length;
+  const written = isWritten(chapter);
+  const isComplete = written && solved >= total;
+  const action = isComplete ? 'Review' : solved > 0 ? 'Continue' : 'Start';
+
   return (
-    <div className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-xl overflow-hidden bg-gray-700/50 flex items-center justify-center">
-      {showImg ? (
-        <img
-          src={src}
-          alt=""
-          className={`w-full h-full object-cover transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
-          onLoad={() => setLoaded(true)}
-          onError={() => setError(true)}
+    <div
+      className={`relative flex flex-col gap-4 rounded-2xl border border-edge-story bg-card p-[min(1.5rem,6vw)] shadow-lg sm:flex-row sm:items-center sm:gap-6 ${
+        written ? 'transition-colors hover:border-story' : ''
+      }`}
+    >
+      <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-card-quiet sm:h-28 sm:w-28">
+        <StoryArt
+          art={chapter.id}
+          shape="square"
+          sizes="(min-width: 40em) 7rem, 6rem"
+          lazy
+          fallback={<BookOpen aria-hidden="true" className="h-10 w-10 text-story" />}
         />
-      ) : null}
-      {(!showImg || !loaded) && (
-        <span className="text-4xl sm:text-5xl">{isComplete ? '✅' : '📖'}</span>
-      )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 className="min-w-0 text-2xl font-bold text-ink">
+            Chapter {chapter.chapterNumber}: {chapter.title}
+          </h2>
+          {isComplete && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-done-soft px-2.5 py-0.5 text-sm font-semibold text-done">
+              <Check aria-hidden="true" className="h-4 w-4" />
+              Complete
+            </span>
+          )}
+        </div>
+        <p className="text-ink-soft">{chapter.subtitle}</p>
+        <p className="mt-2 max-w-[68ch] text-ink-soft">{chapter.description}</p>
+        {written ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <span className="text-ink-soft">
+              {solved} of {total} cases solved
+            </span>
+            {/* The link's ::after covers the card, so the whole card is clickable */}
+            <Link
+              to={`/story/${chapter.id}`}
+              className={`inline-flex min-h-11 items-center rounded-xl font-bold after:absolute after:inset-0 after:rounded-2xl after:content-[''] ${
+                isComplete
+                  ? 'text-story underline underline-offset-4'
+                  : 'bg-amber-400 px-5 py-2 text-amber-950 transition-colors hover:bg-amber-300'
+              }`}
+            >
+              {action} Chapter {chapter.chapterNumber}
+            </Link>
+          </div>
+        ) : (
+          <p className="mt-4 flex items-center gap-2 font-semibold text-story">
+            <Hourglass aria-hidden="true" className="h-5 w-5 shrink-0" />
+            Coming soon
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A chapter the player can't open yet, and why. */
+function ClosedChapter({ chapter }: { chapter: Chapter }) {
+  const written = isWritten(chapter);
+  const Icon = written ? Lock : Hourglass;
+
+  return (
+    <div className="flex items-center gap-4 rounded-2xl border border-edge-quiet bg-card-quiet p-[min(1.25rem,6vw)]">
+      <Icon aria-hidden="true" className="h-7 w-7 shrink-0 text-ink-soft" />
+      <div className="min-w-0">
+        <h2 className="text-xl font-bold text-ink">
+          Chapter {chapter.chapterNumber}: {chapter.title}
+        </h2>
+        <p className="text-ink-soft">
+          {chapter.subtitle}. {written ? `Finish Chapter ${chapter.chapterNumber - 1} to unlock it.` : 'Coming soon.'}
+        </p>
+      </div>
     </div>
   );
 }
 
 export default function StoryModePage() {
-  const { getChapterProgress, isChapterUnlocked, storySummary } = useChapterProgress();
-  const [detectiveImgLoaded, setDetectiveImgLoaded] = useState(false);
-  const [detectiveImgError, setDetectiveImgError] = useState(false);
-  const showDetectiveImg = !detectiveImgError;
+  const { getChapterProgress, isChapterUnlocked } = useChapterProgress();
 
   return (
-    <Layout maxWidth="4xl">
+    <Layout maxWidth="4xl" title="Story Mode">
       <div className="relative z-10">
-        <Link
-          to="/"
-          className="inline-flex items-center text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 mb-6 transition-colors"
-        >
-          <span className="mr-2">←</span>
+        <BackLink to="/" tone="story" className="mb-6">
           Back to Home
-        </Link>
+        </BackLink>
 
-        <div className="mb-10 flex flex-col sm:flex-row sm:items-start gap-6">
-          <div className="shrink-0 mx-auto sm:mx-0 w-32 h-32 sm:w-40 sm:h-40 rounded-2xl border-2 border-amber-500/40 shadow-xl overflow-hidden bg-gray-700/50 flex items-center justify-center">
-            {showDetectiveImg ? (
-              <img
-                src={STORY_MODE_IMAGES.DETECTIVE}
-                alt="Detective Rook Pemberton"
-                className={`w-full h-full object-cover transition-opacity duration-300 ${detectiveImgLoaded ? 'opacity-100' : 'opacity-0'}`}
-                onLoad={() => setDetectiveImgLoaded(true)}
-                onError={() => setDetectiveImgError(true)}
-              />
-            ) : null}
-            {(!showDetectiveImg || !detectiveImgLoaded) && (
-              <span className="text-5xl sm:text-6xl" aria-hidden="true">🕵️</span>
-            )}
+        <div className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-center">
+          <div className="mx-auto flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-amber-500/40 bg-card-quiet shadow-xl sm:mx-0 sm:h-40 sm:w-40">
+            <StoryArt
+              art="rook"
+              shape="square"
+              sizes="(min-width: 40em) 10rem, 8rem"
+              alt="Detective Rook Pemberton"
+              fallback={<UserRound aria-hidden="true" className="h-14 w-14 text-story" />}
+            />
           </div>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-4xl md:text-5xl font-bold mb-2">Story Mode</h1>
-            <p className="text-amber-200/90 text-sm font-semibold mb-1">Detective Rook Pemberton</p>
-            <p className="text-gray-600 dark:text-gray-300 text-lg">
-              Murder on the Utopia — follow Rook across 5 chapters aboard the luxury liner as he unravels the conspiracy.
+          <div className="min-w-0 flex-1">
+            <h1 className="text-4xl font-bold text-ink md:text-5xl">Story Mode</h1>
+            <p className="mt-1 text-lg font-semibold text-story">Starring Detective Rook Pemberton</p>
+            <p className="mt-3 max-w-[60ch] text-lg text-ink-soft [text-wrap:pretty]">
+              Murder on the Utopia: follow Rook aboard a luxury liner as he unravels a conspiracy. {AVAILABILITY}
             </p>
-            <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
-              A separate story from the daily cases — you play as Detective Rook Pemberton.
-            </p>
-            {storySummary.puzzlesSolved > 0 && (
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-                Chapter {storySummary.chapterNum} / {storySummary.totalChapters} — {storySummary.puzzlesSolved} puzzles solved
-              </p>
-            )}
           </div>
         </div>
 
-        <div className="grid gap-6 md:gap-8">
-          {chapters.map((chapter, index) => {
-            const unlocked = isChapterUnlocked(chapter.id);
-            const cp = getChapterProgress(chapter.id);
-            const completed = cp?.completedPuzzleIds.length ?? 0;
-            const total = chapter.puzzles.length;
-            const isComplete = total > 0 && completed >= total;
-
-            return (
-              <motion.div
-                key={chapter.id}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.08 }}
-              >
-                {unlocked ? (
-                  <Link to={`/story/${chapter.id}`} className="block group">
-                    <div className="bg-white/80 dark:bg-gray-800/90 backdrop-blur-sm rounded-2xl p-6 border-2 border-white dark:border-white/10 hover:border-purple-500/50 transition-all shadow-lg h-full overflow-hidden">
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                        <ChapterImage chapterId={chapter.id} isComplete={isComplete} />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
-                              Chapter {chapter.chapterNumber}
-                            </span>
-                            {isComplete && (
-                              <span className="text-xs font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-green-500/20 text-green-400 border border-green-500/30">
-                                Complete
-                              </span>
-                            )}
-                          </div>
-                          <h2 className="text-2xl font-bold text-gray-900 dark:text-white group-hover:text-purple-400 transition-colors">
-                            {chapter.title}
-                          </h2>
-                          <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">{chapter.subtitle}</p>
-                          <p className="text-gray-600 dark:text-gray-300 text-sm line-clamp-2 mb-3">
-                            {chapter.description}
-                          </p>
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs text-gray-500 dark:text-gray-400">
-                              {completed} / {total} puzzles
-                            </span>
-                            <span className="text-purple-600 dark:text-purple-400 font-semibold group-hover:translate-x-1 transition-transform">
-                              {isComplete ? 'Review' : 'Continue'} →
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </Link>
-                ) : (
-                  <div className="bg-gray-800/50 dark:bg-gray-900/50 rounded-2xl p-6 border-2 border-gray-700 dark:border-gray-600 opacity-75">
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                      <div className="text-5xl sm:text-6xl shrink-0 opacity-60">🔒</div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-bold uppercase tracking-widest text-gray-500 mb-1">
-                          Chapter {chapter.chapterNumber}
-                        </div>
-                        <h2 className="text-2xl font-bold text-gray-500 dark:text-gray-500">
-                          {chapter.title}
-                        </h2>
-                        <p className="text-sm text-gray-500 mb-2">{chapter.subtitle}</p>
-                        <p className="text-gray-600 dark:text-gray-500 text-sm">
-                          Complete the previous chapter to unlock.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </motion.div>
-            );
-          })}
-        </div>
+        <ol className="grid gap-4 md:gap-6">
+          {chapters.map((chapter, index) => (
+            <li key={chapter.id} className="animate-rise" style={{ animationDelay: `${index * 80}ms` }}>
+              {isChapterUnlocked(chapter.id) ? (
+                <OpenChapter chapter={chapter} solved={getChapterProgress(chapter.id)?.completedPuzzleIds.length ?? 0} />
+              ) : (
+                <ClosedChapter chapter={chapter} />
+              )}
+            </li>
+          ))}
+        </ol>
       </div>
     </Layout>
   );

@@ -3,6 +3,7 @@ import type { Puzzle, GridCell } from '../types/puzzle';
 import { STORAGE_KEYS, LAUNCH_EPOCH } from '../constants';
 import { getTodayDateString, getDaysDifference, getDaysSinceLaunch } from '../utils/dateUtils';
 import { generatePuzzle } from '../utils/puzzleGenerator';
+import { recordDailySolve } from '../utils/playerStats';
 
 /**
  * Hook for managing daily puzzle state and logic
@@ -58,6 +59,9 @@ export function useDailyPuzzle(targetDate?: string) {
 
     // Check for new day periodically and on focus
     useEffect(() => {
+        // A past case is never today's, so there is no new day to wait for
+        if (isHistorical) return;
+
         const checkForNewDay = () => {
             const today = getTodayDateString();
             if (today !== currentDate) {
@@ -76,7 +80,7 @@ export function useDailyPuzzle(targetDate?: string) {
             window.removeEventListener('focus', checkForNewDay);
             clearInterval(interval);
         };
-    }, [currentDate]);
+    }, [currentDate, isHistorical]);
 
     // Save grid state to localStorage whenever it changes
     useEffect(() => {
@@ -124,6 +128,9 @@ export function useDailyPuzzle(targetDate?: string) {
             localStorage.setItem(`daily-time-${currentDate}`, String(finalTime));
             return; // Don't update streaks for historical
         }
+
+        // Before the streak changes: the old streak is evidence of earlier solves
+        recordDailySolve(currentDate);
 
         const newStreak = updateStreak(currentDate);
 

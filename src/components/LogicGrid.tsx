@@ -179,7 +179,7 @@ export default function LogicGrid({ suspects, weapons, locations, motives, grid,
   return (
     <div className="bg-white dark:bg-gradient-to-br dark:from-gray-800 dark:to-gray-900 p-4 md:p-6 rounded-lg border-2 border-purple-500/30 shadow-lg transition-colors duration-300">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl md:text-2xl font-bold text-purple-600 dark:text-purple-400 flex items-center">
+        <h2 className="text-xl md:text-2xl font-bold text-finch flex items-center">
           <span className="text-2xl mr-2">📊</span>
           Logic Grid
         </h2>
@@ -201,10 +201,10 @@ export default function LogicGrid({ suspects, weapons, locations, motives, grid,
           onClick={() => setActiveGrid('suspect-weapon')}
           className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${activeGrid === 'suspect-weapon'
             ? 'bg-purple-600 text-white'
-            : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+            : 'bg-gray-100 dark:bg-gray-700 text-ink-soft hover:bg-gray-200 dark:hover:bg-gray-600'
             }`}
         >
-          <span className="text-purple-600 dark:text-purple-400">👤</span>
+          <span className="text-finch">👤</span>
           <span className="dark:text-white">×</span>
           <span className="text-orange-600 dark:text-orange-400">🔪</span>
           <span className="hidden sm:inline">Suspect × Weapon</span>
@@ -214,10 +214,10 @@ export default function LogicGrid({ suspects, weapons, locations, motives, grid,
           onClick={() => setActiveGrid('suspect-location')}
           className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${activeGrid === 'suspect-location'
             ? 'bg-purple-600 text-white'
-            : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+            : 'bg-gray-100 dark:bg-gray-700 text-ink-soft hover:bg-gray-200 dark:hover:bg-gray-600'
             }`}
         >
-          <span className="text-purple-600 dark:text-purple-400">👤</span>
+          <span className="text-finch">👤</span>
           <span className="dark:text-white">×</span>
           <span className="text-blue-600 dark:text-blue-400">📍</span>
           <span className="hidden sm:inline">Suspect × Location</span>
@@ -227,7 +227,7 @@ export default function LogicGrid({ suspects, weapons, locations, motives, grid,
           onClick={() => setActiveGrid('weapon-location')}
           className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${activeGrid === 'weapon-location'
             ? 'bg-purple-600 text-white'
-            : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+            : 'bg-gray-100 dark:bg-gray-700 text-ink-soft hover:bg-gray-200 dark:hover:bg-gray-600'
             }`}
         >
           <span className="text-orange-600 dark:text-orange-400">🔪</span>
@@ -242,10 +242,10 @@ export default function LogicGrid({ suspects, weapons, locations, motives, grid,
               onClick={() => setActiveGrid('suspect-motive')}
               className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${activeGrid === 'suspect-motive'
                 ? 'bg-pink-600 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                : 'bg-gray-100 dark:bg-gray-700 text-ink-soft hover:bg-gray-200 dark:hover:bg-gray-600'
                 }`}
             >
-              <span className="text-purple-600 dark:text-purple-400">👤</span>
+              <span className="text-finch">👤</span>
               <span className="dark:text-white">×</span>
               <span className="text-pink-600 dark:text-pink-400">💭</span>
               <span className="hidden sm:inline">Suspect × Motive</span>
@@ -255,7 +255,7 @@ export default function LogicGrid({ suspects, weapons, locations, motives, grid,
               onClick={() => setActiveGrid('weapon-motive')}
               className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${activeGrid === 'weapon-motive'
                 ? 'bg-pink-600 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                : 'bg-gray-100 dark:bg-gray-700 text-ink-soft hover:bg-gray-200 dark:hover:bg-gray-600'
                 }`}
             >
               <span className="text-orange-600 dark:text-orange-400">🔪</span>
@@ -268,7 +268,7 @@ export default function LogicGrid({ suspects, weapons, locations, motives, grid,
               onClick={() => setActiveGrid('location-motive')}
               className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${activeGrid === 'location-motive'
                 ? 'bg-pink-600 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                : 'bg-gray-100 dark:bg-gray-700 text-ink-soft hover:bg-gray-200 dark:hover:bg-gray-600'
                 }`}
             >
               <span className="text-blue-600 dark:text-blue-400">📍</span>
@@ -281,7 +281,7 @@ export default function LogicGrid({ suspects, weapons, locations, motives, grid,
       </div>
 
       {/* Instructions */}
-      <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+      <p className="text-sm text-ink-soft mb-4">
         <span className="font-semibold">How to use:</span> Hover over icons to see names. Click cells to mark them.
         <span className="text-green-600 dark:text-green-400 ml-2">✓ = Yes</span>
         <span className="text-red-600 dark:text-red-400 ml-2">✗ = No</span>

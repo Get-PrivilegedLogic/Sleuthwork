@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { STORAGE_KEYS } from '../constants';
 import type { StoryModeProgress, ChapterProgress } from '../types/chapterTypes';
 import { chapters } from '../data/chapters';
+import { readJson, writeString } from '../utils/storage';
 
 const DEFAULT_PROGRESS: StoryModeProgress = {
   currentChapterId: 'chapter-1',
@@ -16,21 +17,19 @@ const DEFAULT_PROGRESS: StoryModeProgress = {
 };
 
 function loadProgress(): StoryModeProgress {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.STORY_MODE_PROGRESS);
-    if (!raw) return DEFAULT_PROGRESS;
-    const parsed = JSON.parse(raw) as StoryModeProgress;
-    if (parsed?.chapters && typeof parsed.currentChapterId === 'string') {
-      return parsed;
-    }
-  } catch {
-    // ignore
+  const saved = readJson(STORAGE_KEYS.STORY_MODE_PROGRESS) as Partial<StoryModeProgress> | null;
+  if (!saved?.chapters || typeof saved.chapters !== 'object' || typeof saved.currentChapterId !== 'string') {
+    return DEFAULT_PROGRESS;
   }
-  return DEFAULT_PROGRESS;
+  // Drop malformed chapter entries so one bad record can't break the page
+  const valid = Object.entries(saved.chapters).filter(
+    ([, cp]) => Array.isArray(cp?.completedPuzzleIds) && Number.isInteger(cp.currentPuzzleIndex)
+  );
+  return { currentChapterId: saved.currentChapterId, chapters: Object.fromEntries(valid) };
 }
 
 function saveProgress(progress: StoryModeProgress): void {
-  localStorage.setItem(STORAGE_KEYS.STORY_MODE_PROGRESS, JSON.stringify(progress));
+  writeString(STORAGE_KEYS.STORY_MODE_PROGRESS, JSON.stringify(progress));
 }
 
 export function useChapterProgress() {
@@ -159,27 +158,37 @@ export function useChapterProgress() {
       }
     }
     const totalChapters = chapters.length;
-    return { chapterNum, puzzlesSolved, totalChapters };
+    // Placeholder cases have no suspects and can't be solved
+    const playablePuzzles = chapters.flatMap((c) => c.puzzles).filter((p) => p.suspects.length > 0).length;
+    return { chapterNum, puzzlesSolved, totalChapters, playablePuzzles };
   }, [progress.chapters]);
 
-  const storyNextLabel = useMemo(() => {
-    let puzzlesSolved = 0;
+  /** The first unsolved case in the chapters reached so far, or null when none is left. */
+  const storyNext = (() => {
     for (const c of chapters) {
       const cp = progress.chapters[c.id];
-      if (cp) puzzlesSolved += cp.completedPuzzleIds.length;
-    }
-    if (puzzlesSolved === 0) return 'Start Story Mode';
-    for (const c of chapters) {
-      const cp = progress.chapters[c.id];
-      if (!cp) continue;
-      const idx = cp.currentPuzzleIndex ?? 0;
-      if (idx < c.puzzles.length) {
-        const puzzle = c.puzzles[idx];
-        return `Continue: Chapter ${c.chapterNumber} — ${puzzle.title}`;
+      const puzzleIndex = cp?.currentPuzzleIndex ?? 0;
+      const puzzle = c.puzzles[puzzleIndex];
+      if (cp && puzzle) {
+        return {
+          chapterId: c.id,
+          puzzleIndex,
+          chapterNumber: c.chapterNumber,
+          title: puzzle.title,
+          isPlaceholder: puzzle.suspects.length === 0,
+        };
       }
     }
-    return 'Review Story Mode';
-  }, [progress.chapters]);
+    return null;
+  })();
+
+  /** What the story button says, and where it goes. */
+  const storyAction = (() => {
+    const anySolved = Object.values(progress.chapters).some((cp) => cp.completedPuzzleIds.length > 0);
+    if (!anySolved) return { label: 'Start Story Mode', to: '/story' };
+    if (!storyNext || storyNext.isPlaceholder) return { label: 'Review Story Mode', to: '/story' };
+    return { label: `Continue: ${storyNext.title}`, to: `/story/${storyNext.chapterId}/${storyNext.puzzleIndex}` };
+  })();
 
   return {
     progress,
@@ -190,6 +199,7 @@ export function useChapterProgress() {
     markChapterComplete,
     getCarryForwardClues,
     storySummary,
-    storyNextLabel,
+    storyNext,
+    storyAction,
   };
 }

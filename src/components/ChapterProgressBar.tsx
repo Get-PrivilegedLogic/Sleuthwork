@@ -20,18 +20,18 @@ export default function ChapterProgressBar({
 
     return (
         <div className="w-full py-4">
-            <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold uppercase tracking-widest text-gray-400">
-                    Chapter Progress
+            <div className="flex flex-wrap items-center justify-between gap-x-4 mb-3">
+                <span className="text-sm font-semibold text-ink-soft">
+                    Chapter progress
                 </span>
-                <span className="text-xs text-gray-400">
-                    {completedIds.size} / {totalPuzzles}
+                <span className="text-sm text-ink-soft">
+                    {completedIds.size} of {totalPuzzles} cases solved
                 </span>
             </div>
 
-            <div className="relative flex items-center gap-1">
+            <div className="relative flex items-start gap-1">
                 {/* Connecting line */}
-                <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-0.5 bg-gray-700 z-0" />
+                <div className="absolute left-0 right-0 top-4 -translate-y-1/2 h-0.5 bg-edge-quiet z-0" />
 
                 {chapter.puzzles.map((puzzle, index) => {
                     const isCompleted = completedIds.has(puzzle.id);
@@ -42,15 +42,15 @@ export default function ChapterProgressBar({
 
                     let nodeStyle = '';
                     if (isCompleted) {
-                        nodeStyle = 'bg-green-500 border-green-400 text-white';
+                        nodeStyle = 'bg-green-700 border-green-500 text-white';
                     } else if (isCurrent) {
-                        nodeStyle = 'bg-purple-600 border-purple-400 text-white ring-4 ring-purple-500/30';
+                        nodeStyle = 'bg-amber-400 border-amber-600 text-amber-950 ring-4 ring-amber-500/30';
                     } else {
-                        nodeStyle = 'bg-gray-800 border-gray-600 text-gray-500';
+                        nodeStyle = 'bg-slate-200 border-slate-400 text-slate-600 dark:bg-gray-800 dark:border-gray-500 dark:text-gray-300';
                     }
 
                     return (
-                        <div key={puzzle.id} className="flex-1 flex flex-col items-center relative z-10">
+                        <div key={puzzle.id} className="flex-1 min-w-0 flex flex-col items-center relative z-10">
                             <motion.button
                                 whileHover={canClick ? { scale: 1.15 } : {}}
                                 whileTap={canClick ? { scale: 0.95 } : {}}
@@ -58,15 +58,15 @@ export default function ChapterProgressBar({
                                 transition={isCurrent ? { repeat: Infinity, duration: 2 } : {}}
                                 onClick={() => canClick && onPuzzleClick(index)}
                                 disabled={isLocked}
-                                aria-label={`Puzzle ${index + 1}: ${puzzle.title} — ${isCompleted ? 'Completed' : isCurrent ? 'Current' : 'Locked'}`}
-                                className={`w-8 h-8 rounded-full border-2 flex items-center justify-center text-xs font-bold transition-all shadow-md ${nodeStyle} ${canClick ? 'cursor-pointer' : isLocked ? 'cursor-not-allowed' : ''}`}
+                                aria-label={`Case ${index + 1}: ${puzzle.title} — ${isCompleted ? 'Completed' : isCurrent ? 'Current' : 'Locked'}`}
+                                className={`w-8 max-w-full aspect-square rounded-full border-2 flex items-center justify-center text-xs font-bold transition-all shadow-md ${nodeStyle} ${canClick ? 'cursor-pointer' : isLocked ? 'cursor-not-allowed' : ''}`}
                             >
                                 {isCompleted ? '✓' : isFinale ? '⚑' : index + 1}
                             </motion.button>
 
-                            {/* Label below node */}
-                            <span className={`mt-1 text-[10px] font-semibold text-center max-w-[60px] leading-tight truncate ${isCurrent ? 'text-purple-300' : isCompleted ? 'text-green-400' : 'text-gray-500'}`}>
-                                {isFinale ? 'Finale' : `P${index + 1}`}
+                            {/* Label below node, where six of them fit */}
+                            <span className={`mt-1 hidden text-xs font-semibold text-center leading-tight [@media(min-width:22em)]:block ${isCurrent ? 'text-story' : isCompleted ? 'text-done' : 'text-ink-soft'}`}>
+                                {isFinale ? 'Finale' : `Case ${index + 1}`}
                             </span>
                         </div>
                     );

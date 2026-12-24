@@ -69,4 +69,25 @@ describe('useDailyPuzzle', () => {
 
         expect(localStorage.getItem(STORAGE_KEYS.DAILY_PUZZLE_GRID)).toBe(JSON.stringify(newState));
     });
+
+    it('records a solved daily so it still counts on later days', () => {
+        const { result } = renderHook(() => useDailyPuzzle());
+
+        act(() => {
+            result.current.markComplete(120);
+        });
+
+        expect(localStorage.getItem(STORAGE_KEYS.DAILY_SOLVED_DATES)).toBe(JSON.stringify([mockToday]));
+    });
+
+    it('does not watch for a new day while replaying a past case', () => {
+        const listen = vi.spyOn(window, 'addEventListener');
+        const { unmount } = renderHook(() => useDailyPuzzle(mockYesterday));
+        expect(listen.mock.calls.some(([type]) => type === 'focus')).toBe(false);
+        unmount();
+
+        renderHook(() => useDailyPuzzle());
+        expect(listen.mock.calls.some(([type]) => type === 'focus')).toBe(true);
+        listen.mockRestore();
+    });
 });

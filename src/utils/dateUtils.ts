@@ -39,7 +39,17 @@ export const getDaysDifference = (date1: string, date2: string): number => {
     const d1 = new Date(date1 + 'T00:00:00');
     const d2 = new Date(date2 + 'T00:00:00');
     const diffTime = d2.getTime() - d1.getTime();
-    return Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    // Round, because days that change the clocks are 23 or 25 hours long
+    return Math.round(diffTime / (1000 * 60 * 60 * 24));
+};
+
+/**
+ * Move a YYYY-MM-DD date string by a number of days
+ */
+export const addDays = (dateString: string, days: number): string => {
+    const date = new Date(dateString + 'T00:00:00Z');
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
 };
 
 /**

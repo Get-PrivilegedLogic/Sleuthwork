@@ -14,3 +14,6 @@ export const chapters: Chapter[] = [
 ];
 
 export { chapter1, chapter2, chapter3, chapter4, chapter5 };
+
+/** Chapters still in the works hold one placeholder case with no suspects. */
+export const isWritten = (chapter: Chapter) => chapter.puzzles.some((puzzle) => puzzle.suspects.length > 0);

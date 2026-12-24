@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { puzzles as classicPuzzles } from '../data/puzzles';
+import { BackLink } from '../components/BackLink';
 import { Layout } from '../components/Layout';
 import { LAUNCH_EPOCH } from '../constants';
 import { getTodayDateString, getDaysSinceLaunch, formatDateString } from '../utils/dateUtils';
@@ -73,16 +74,16 @@ export default function PuzzleArchive() {
   };
 
   return (
-    <Layout maxWidth="5xl">
+    <Layout maxWidth="5xl" title="Case Archive">
       <div className="relative z-10">
         {/* Header */}
         <div className="mb-8 animate-slideUp">
-          <Link to="/" className="inline-block mb-4 text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 transition-colors">
-            ← Back to Home
-          </Link>
-          <h1 className="text-4xl md:text-5xl font-bold mb-2">Puzzle Archive</h1>
-          <p className="text-gray-600 dark:text-gray-300">All available mysteries for Detective Marlowe Finch</p>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mt-2">
+          <BackLink to="/" className="mb-4">
+            Back to Home
+          </BackLink>
+          <h1 className="text-4xl md:text-5xl font-bold mb-2">Case Archive</h1>
+          <p className="text-ink-soft">All available mysteries for Detective Marlowe Finch</p>
+          <p className="text-ink-soft text-sm mt-2">
             Prefer one continuous story? Try{' '}
             <Link to="/story" className="text-amber-500 dark:text-amber-400 hover:text-amber-600 dark:hover:text-amber-300 font-semibold underline underline-offset-2">
               Story Mode: Murder on the Utopia
@@ -112,7 +113,7 @@ export default function PuzzleArchive() {
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-sm text-gray-500 dark:text-gray-400">Puzzle #{puzzle.dayIndex}</span>
+                        <span className="text-sm text-ink-soft">Puzzle #{puzzle.dayIndex}</span>
                         {puzzle.isClassic && (
                           <span className="text-[10px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
                             Classic
@@ -143,7 +144,7 @@ export default function PuzzleArchive() {
                   </div>
 
                   {/* Description */}
-                  <p className="text-gray-600 dark:text-gray-400 text-sm mb-4 line-clamp-2 flex-grow">
+                  <p className="text-ink-soft text-sm mb-4 line-clamp-2 flex-grow">
                     {puzzle.backstory}
                   </p>
 

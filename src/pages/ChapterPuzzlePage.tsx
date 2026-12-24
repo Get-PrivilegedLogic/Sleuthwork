@@ -2,6 +2,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { chapters } from '../data/chapters';
 import { STORAGE_KEYS } from '../constants';
+import { BackLink } from '../components/BackLink';
 import { Layout } from '../components/Layout';
 import CollapsibleSection from '../components/CollapsibleSection';
 import SuspectsCard from '../components/SuspectsCard';
@@ -69,7 +70,6 @@ export default function ChapterPuzzlePage() {
   const showCarryForward = puzzleIndex > 0 && carryForwardClues.length > 0;
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
     resetTimer();
     // Reset all solution/UI state when navigating to a different puzzle so we don't show the previous puzzle's result or the new puzzle's answer
     setShowSolution(false);
@@ -138,7 +138,7 @@ export default function ChapterPuzzlePage() {
 
   if (!chapterId || !chapter || puzzle === undefined) {
     return (
-      <Layout maxWidth="6xl">
+      <Layout maxWidth="6xl" title="Case not found">
         <div className="max-w-4xl mx-auto px-4 py-8">
           <div className="bg-red-900/20 border border-red-500 rounded-lg p-6 text-center">
             <h2 className="text-2xl font-bold text-red-400 mb-2">Puzzle not found</h2>
@@ -153,7 +153,7 @@ export default function ChapterPuzzlePage() {
 
   if (!canAccessPuzzle(chapterId, puzzleIndex)) {
     return (
-      <Layout maxWidth="6xl">
+      <Layout maxWidth="6xl" title="Case locked">
         <div className="max-w-4xl mx-auto px-4 py-8">
           <div className="bg-amber-900/20 border border-amber-500 rounded-lg p-6 text-center">
             <h2 className="text-2xl font-bold text-amber-400 mb-2">This puzzle is locked</h2>
@@ -171,24 +171,17 @@ export default function ChapterPuzzlePage() {
   const isStubPuzzle = puzzle.suspects.length === 0;
   if (isStubPuzzle) {
     return (
-      <Layout maxWidth="6xl">
+      <Layout maxWidth="6xl" title="Coming soon">
         <div className="relative z-10">
-          <Link
-            to={`/story/${chapterId}`}
-            className="inline-flex items-center text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 mb-6 transition-colors"
-          >
-            <span className="mr-2">←</span>
+          <BackLink to={`/story/${chapterId}`} tone="story" className="mb-6">
             Back to {chapter.title}
-          </Link>
-          <div className="max-w-2xl mx-auto py-12 px-6 text-center bg-white/5 dark:bg-gray-800/50 rounded-2xl border-2 border-amber-500/30">
-            <div className="text-6xl mb-4">📖</div>
-            <h2 className="text-2xl font-bold text-amber-400 mb-2">Coming soon</h2>
-            <p className="text-gray-300 mb-6">
-              This puzzle is still in development. Check back later — or continue with Chapter 1 in the meantime.
-            </p>
+          </BackLink>
+          <div className="max-w-2xl mx-auto py-12 px-6 text-center bg-card rounded-2xl border border-edge-story">
+            <h1 className="text-2xl font-bold text-ink mb-2">Coming soon</h1>
+            <p className="text-ink-soft mb-6">This case is still in the works.</p>
             <Link
               to={`/story/${chapterId}`}
-              className="inline-block px-6 py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg transition-colors"
+              className="inline-block px-6 py-3 bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold rounded-lg transition-colors"
             >
               Back to Chapter
             </Link>
@@ -214,15 +207,11 @@ export default function ChapterPuzzlePage() {
   const hasNext = chapter.puzzles.length > nextIndex;
 
   return (
-    <Layout maxWidth="6xl">
+    <Layout maxWidth="6xl" title={puzzle.title}>
       <div className="relative z-10">
-        <Link
-          to={`/story/${chapterId}`}
-          className="inline-flex items-center text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 mb-4 transition-colors"
-        >
-          <span className="mr-2">←</span>
-          Back to {chapter.title}
-        </Link>
+        <BackLink to={`/story/${chapterId}`} tone="story" className="mb-4">
+            Back to {chapter.title}
+          </BackLink>
 
         {/* Narrative before puzzle */}
         {narrativeBefore.map((n, i) => (
@@ -256,7 +245,7 @@ export default function ChapterPuzzlePage() {
               <span className={`inline-block px-4 py-2 rounded-lg border-2 font-bold text-sm uppercase tracking-wider ${getDifficultyBadgeColor(puzzle.difficulty)}`}>
                 {puzzle.difficulty}
               </span>
-              <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border-2 font-bold text-sm ${isRunning ? 'bg-blue-100 dark:bg-blue-900/30 border-blue-500/50 text-blue-600 dark:text-blue-400' : 'bg-gray-100 dark:bg-gray-900/30 border-gray-400/50 text-gray-500 dark:text-gray-400'}`}>
+              <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border-2 font-bold text-sm ${isRunning ? 'bg-blue-100 dark:bg-blue-900/30 border-blue-500/50 text-blue-600 dark:text-blue-400' : 'bg-gray-100 dark:bg-gray-900/30 border-gray-400/50 text-ink-soft'}`}>
                 <span>⏱️</span>
                 <span className="font-mono">{formattedTime}</span>
               </div>

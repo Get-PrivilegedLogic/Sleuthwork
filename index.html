@@ -4,25 +4,61 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/sleuth-favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Sleuthwork - Daily murder mystery logic puzzles. Use pure deduction to solve crimes with Detective Marlowe Finch." />
+    <meta name="description" content="Solve a new murder mystery logic puzzle every day, or follow Murder on the Utopia, a serialized story where what you prove in one case becomes evidence in the next." />
     <meta name="theme-color" content="#1e293b" />
-    
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Set the theme before the first paint. ThemeContext takes over from here and must agree with this.
+      (function () {
+        var theme = null;
+        try { theme = localStorage.getItem('theme'); } catch (e) { /* storage blocked */ }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+      })();
+
+      // Start fetching the home page artwork early, behind the app itself. Must match StoryHero.
+      if (location.pathname === '/') {
+        [
+          ['(min-width: 40em)', 'wide', [1440, 1920, 2560]],
+          ['not all and (min-width: 40em)', 'close', [640, 1170]],
+        ].forEach(function (art) {
+          var link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'image';
+          link.type = 'image/avif';
+          link.media = art[0];
+          link.setAttribute('imagesizes', '100vw');
+          link.setAttribute('imagesrcset', art[2].map(function (width) {
+            return '/images/story-mode/hero/rook-' + art[1] + '-' + width + '.avif ' + width + 'w';
+          }).join(', '));
+          document.head.appendChild(link);
+        });
+      }
+    </script>
+
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://sleuthwork.app/" />
     <meta property="og:title" content="Sleuthwork - Daily Mystery Logic Puzzles" />
-    <meta property="og:description" content="Crack the case! Daily murder mystery logic puzzles. Use pure deduction to solve crimes." />
-    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:description" content="A new murder mystery logic puzzle every day, plus Murder on the Utopia, a serialized story where what you prove in one case becomes evidence in the next." />
+    <meta property="og:site_name" content="Sleuthwork" />
+    <meta property="og:image" content="https://sleuthwork.app/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Sleuthwork: Detective Rook Pemberton on the deck of the Utopia, notebook in hand" />
 
     <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:title" content="Sleuthwork - Daily Mystery Logic Puzzles" />
-    <meta property="twitter:description" content="Crack the case! Daily murder mystery logic puzzles. Use pure deduction to solve crimes." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Sleuthwork - Daily Mystery Logic Puzzles" />
+    <meta name="twitter:description" content="A new murder mystery logic puzzle every day, plus Murder on the Utopia, a serialized story where what you prove in one case becomes evidence in the next." />
     
     <title>Sleuthwork - Daily Mystery Logic Puzzles</title>
   </head>
   <body>
     <div id="root"></div>
+    <noscript><p style="padding: 2rem">Sleuthwork needs JavaScript to run. Turn it on in your browser settings, then reload the page.</p></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

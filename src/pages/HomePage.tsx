@@ -1,267 +1,222 @@
 import { Link } from 'react-router-dom';
-import { puzzles as classicPuzzles } from '../data/puzzles';
-import { STORAGE_KEYS, LAUNCH_EPOCH } from '../constants';
 import { Layout } from '../components/Layout';
+import { StoryHero } from '../components/StoryHero';
+import { PracticeCase } from '../components/PracticeCase';
+import { chapters } from '../data/chapters';
 import { useChapterProgress } from '../hooks/useChapterProgress';
-import { motion } from 'framer-motion';
-import { Trophy, Star, Zap, BookOpen, Search } from 'lucide-react';
-import { getTodayDateString, getDaysSinceLaunch } from '../utils/dateUtils';
+import { useNow } from '../hooks/useNow';
+import {
+  ArrowRight,
+  BadgeCheck,
+  Bird,
+  CalendarDays,
+  ChevronDown,
+  Crown,
+  Egg,
+  Footprints,
+  Search,
+  ShieldCheck,
+  Zap,
+} from 'lucide-react';
+import { getTimeUntilMidnight, getTodayDateString } from '../utils/dateUtils';
+import {
+  getArchiveSize,
+  getCaseRecord,
+  getDailyDetail,
+  getHardCase,
+  getLiveStreak,
+  getQuickPlay,
+  getTodayStatus,
+  readSolvedDailyDates,
+} from '../utils/playerStats';
+
+/** Highest first; `min` is the number of solved cases that earns the rank. */
+const RANKS = [
+  { min: 20, title: 'Master Sleuth', icon: Crown, color: 'text-yellow-700 dark:text-yellow-400' },
+  { min: 10, title: 'Chief Inspector', icon: ShieldCheck, color: 'text-blue-700 dark:text-blue-400' },
+  { min: 5, title: 'Inspector', icon: BadgeCheck, color: 'text-finch' },
+  { min: 2, title: 'Private Eye', icon: Search, color: 'text-indigo-700 dark:text-indigo-400' },
+  { min: 1, title: 'Gumshoe', icon: Footprints, color: 'text-green-700 dark:text-green-400' },
+  { min: 0, title: 'New Recruit', icon: Egg, color: 'text-ink-soft' },
+];
+
+const FIRST_CASE = { title: chapters[0].puzzles[0].title, to: `/story/${chapters[0].id}/0` };
+
+const formatSolveTime = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+const formatDay = (date: string) =>
+  new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+
+const formatNextCase = () => {
+  const { hours, minutes } = getTimeUntilMidnight();
+  if (hours === 0 && minutes === 0) return 'Next case in under a minute';
+  return `Next case in ${hours > 0 ? `${hours}h ` : ''}${minutes}m`;
+};
 
 export default function HomePage() {
+  useNow();
+  const { storySummary } = useChapterProgress();
+
   const today = getTodayDateString();
-  const dayNumber = getDaysSinceLaunch(LAUNCH_EPOCH, today);
+  const todayStatus = getTodayStatus(today);
+  const solvedDates = readSolvedDailyDates(today);
+  const { solved: completedCount, released: totalReleased, allSolved } = getCaseRecord(today, solvedDates, {
+    solved: storySummary.puzzlesSolved,
+    playable: storySummary.playablePuzzles,
+  });
+  const streak = getLiveStreak(today);
+  const quickPlay = getQuickPlay(today, solvedDates);
+  const hardCase = getHardCase(today, solvedDates);
 
-  // Total puzzles released: all 14 classics + any daily ones beyond day 14
-  const totalReleased = Math.max(classicPuzzles.length, dayNumber);
-
-  // Track completed puzzles among the released ones
-  const completedCount = (() => {
-    let count = 0;
-    // Check all classics (always available)
-    for (let i = 0; i < classicPuzzles.length; i++) {
-      if (localStorage.getItem(STORAGE_KEYS.BEST_TIME(classicPuzzles[i].id)) !== null) count++;
-    }
-    // Check daily (simplified check)
-    if (localStorage.getItem(STORAGE_KEYS.DAILY_PUZZLE_COMPLETED) === 'true' && dayNumber > classicPuzzles.length) {
-      // This is a bit simplified since we only track today's daily completion easily.
-      // For a full system, we'd need a way to track all historical daily completions.
-      // But for now, we'll stick to this.
-    }
-    return count;
-  })();
-
-  const streak = parseInt(localStorage.getItem(STORAGE_KEYS.DAILY_STREAK) || '0');
-
-  const getDetectiveRank = (count: number) => {
-    if (count >= 20) return { title: 'Master Sleuth', icon: '👑', color: 'text-yellow-400' };
-    if (count >= 10) return { title: 'Chief Inspector', icon: '🚔', color: 'text-blue-400' };
-    if (count >= 5) return { title: 'Inspector', icon: '👮', color: 'text-purple-400' };
-    if (count >= 2) return { title: 'Private Eye', icon: '🔍', color: 'text-indigo-400' };
-    if (count >= 1) return { title: 'Gumshoe', icon: '👟', color: 'text-green-400' };
-    return { title: 'New Recruit', icon: '🐣', color: 'text-gray-400' };
-  };
-
-  const nextUnsolvedPuzzle = classicPuzzles.find(puzzle =>
-    localStorage.getItem(STORAGE_KEYS.BEST_TIME(puzzle.id)) === null
-  ) || classicPuzzles[0];
-
-  const rank = getDetectiveRank(completedCount);
-  const { storySummary, storyNextLabel } = useChapterProgress();
+  const isNewPlayer = completedCount === 0;
+  const rankIndex = RANKS.findIndex((r) => completedCount >= r.min);
+  const rank = RANKS[rankIndex];
+  const nextRank = RANKS[rankIndex - 1];
+  const RankIcon = rank.icon;
 
   return (
-    <Layout maxWidth="4xl">
+    <Layout maxWidth="4xl" hero={<StoryHero showPracticeLink={isNewPlayer} />}>
       <div className="relative z-10">
-        {/* Floating Detective Emoji */}
-        <motion.div
-          initial={{ y: -20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          className="text-center mb-6"
-        >
-          <div className="text-8xl mb-4">🕵️</div>
-        </motion.div>
-
-        {/* Main Title */}
-        <h1 className="text-5xl md:text-7xl font-bold text-center mb-4 animate-slideUp bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent" style={{ animationDelay: '0.1s' }}>
-          Sleuthwork
-        </h1>
-
-        <p className="text-xl md:text-2xl text-center text-gray-300 mb-2 animate-slideUp" style={{ animationDelay: '0.2s' }}>
-          Daily mysteries. Pure deduction.
-        </p>
-
-        {/* New Puzzle Badge */}
-        <div className="flex justify-center mb-8 animate-slideUp" style={{ animationDelay: '0.3s' }}>
-          <span className="bg-gradient-to-r from-yellow-500 to-orange-500 text-yellow-950 px-4 py-2 rounded-full text-sm font-bold shadow-lg animate-pulse">
-            ⚡ New puzzle daily
-          </span>
-        </div>
-
-        {/* Story Mode Card */}
-        <div className="mb-6 animate-slideUp" style={{ animationDelay: '0.33s' }}>
-          <Link to="/story">
-            <div className="card-glow bg-gradient-to-r from-amber-700/80 to-amber-800/80 rounded-2xl p-6 border-2 border-amber-500/50 hover:border-amber-400 transition-all shadow-2xl relative overflow-hidden group">
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
+        {/* Today's case */}
+        <div>
+          <Link to="/daily">
+            <div className="bg-gradient-to-r from-orange-700 to-red-700 rounded-2xl p-6 border-2 border-orange-400/50 hover:border-orange-300 transition-all shadow-lg relative overflow-hidden group">
               <div className="relative z-10 flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="text-5xl">🚢</div>
-                  <div>
-                    <div className="text-2xl font-bold text-white mb-1">Story Mode</div>
-                    <div className="text-amber-100">
-                      Murder on the Utopia
-                      <span className="block text-sm mt-0.5 opacity-90">Starring Detective Rook Pemberton</span>
-                      <span className="block text-sm mt-1 font-semibold opacity-95">{storyNextLabel}</span>
-                      {storySummary.puzzlesSolved > 0 && (
-                        <span className="block text-xs mt-0.5 opacity-80">
-                          Chapter {storySummary.chapterNum} / 5 — {storySummary.puzzlesSolved} puzzles solved
-                        </span>
+                <div className="flex items-center gap-4 min-w-0">
+                  <CalendarDays aria-hidden="true" className="h-12 w-12 shrink-0 text-orange-50" />
+                  <div className="min-w-0">
+                    <h2 className="text-2xl font-bold text-white mb-1">Daily Case</h2>
+                    <div className="text-orange-50">
+                      <span className="block font-semibold">
+                        {formatDay(today)}: <span className="inline-block">{getDailyDetail(today)}</span>
+                      </span>
+                      {todayStatus.state === 'new' && 'Solve it with Detective Marlowe Finch'}
+                      {todayStatus.state === 'started' && 'Pick up where you left off'}
+                      {todayStatus.state === 'solved' && (
+                        <>
+                          <span className="block">
+                            {todayStatus.seconds > 0 ? `Solved in ${formatSolveTime(todayStatus.seconds)}` : 'Solved'}
+                          </span>
+                          <span className="block text-sm mt-0.5">{formatNextCase()}</span>
+                          <span className="block text-sm mt-0.5">View or share your result</span>
+                        </>
                       )}
                     </div>
                   </div>
                 </div>
-                <div className="text-3xl group-hover:translate-x-1 transition-transform">→</div>
+                <ArrowRight aria-hidden="true" className="h-7 w-7 shrink-0 text-white group-hover:translate-x-1 transition-transform motion-reduce:transition-none" />
               </div>
             </div>
           </Link>
         </div>
 
-        {/* Daily Puzzle Button */}
-        <div className="mb-8 animate-slideUp" style={{ animationDelay: '0.35s' }}>
-          <Link to="/daily">
-            <div className="card-glow bg-gradient-to-r from-orange-600 to-red-600 rounded-2xl p-6 border-2 border-orange-400/50 hover:border-orange-300 transition-all shadow-2xl relative overflow-hidden group">
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000"></div>
-
-              <div className="relative z-10 flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="text-5xl">📅</div>
-                  <div>
-                    <div className="text-2xl font-bold text-white mb-1">Daily Puzzle</div>
-                    <div className="text-orange-100">Solve today's mystery!</div>
-                  </div>
-                </div>
-                <div className="text-3xl group-hover:translate-x-1 transition-transform">→</div>
-              </div>
-            </div>
+        {/* More cases to play */}
+        <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <Link
+            to={quickPlay.to}
+            className="group flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-4 text-center font-bold text-white transition-all hover:from-purple-700 hover:to-indigo-700"
+          >
+            <Search aria-hidden="true" className="h-6 w-6 shrink-0 transition-transform group-hover:scale-110 motion-reduce:transition-none" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              {quickPlay.label}: {quickPlay.title}
+              <span className="block text-sm font-normal text-purple-50">{quickPlay.detail}</span>
+            </span>
+          </Link>
+          <Link
+            to="/puzzles"
+            className="flex min-h-14 flex-col items-center justify-center rounded-2xl text-center border border-purple-600 bg-white px-8 py-4 font-bold text-purple-700 transition-all hover:bg-purple-50 dark:border-white/10 dark:bg-gray-700/50 dark:text-white dark:hover:bg-gray-600/50"
+          >
+            Case Archive
+            <span className="text-sm font-normal text-ink-soft">
+              {getArchiveSize(today)} cases, easy to ludicrous
+            </span>
           </Link>
         </div>
+        {hardCase && hardCase.to !== quickPlay.to && (
+          <p className="mt-5 text-center text-ink-soft">
+            Want a tougher case?{' '}
+            <Link
+              to={hardCase.to}
+              className="relative inline-block font-semibold after:absolute after:-inset-y-2.5 after:inset-x-0 after:content-[''] text-finch underline underline-offset-4 hover:text-purple-900 dark:hover:text-white"
+            >
+              {hardCase.title}
+            </Link>{' '}
+            <span className="inline-block">({hardCase.detail})</span>
+          </p>
+        )}
 
-        {/* Detective's Command Center */}
-        <motion.div
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.4 }}
-          className="mb-8"
-        >
-          <div className="bg-white/10 dark:bg-gray-800/50 backdrop-blur-xl rounded-3xl p-8 border-2 border-white/20 dark:border-purple-500/30 shadow-2xl overflow-hidden relative group">
-            <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
-              <Trophy size={160} />
-            </div>
-
-            <div className="relative z-10">
-              <div className="flex flex-col md:flex-row items-center gap-8 mb-8">
-                <div className="relative">
-                  <div className="text-8xl bg-gray-900/50 rounded-full p-6 border-4 border-purple-500/50 shadow-inner">
-                    {rank.icon}
-                  </div>
-                  {completedCount > 0 && (
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      className="absolute -bottom-2 -right-2 bg-yellow-500 text-yellow-950 w-12 h-12 rounded-full flex items-center justify-center font-bold border-4 border-gray-900"
-                    >
-                      {completedCount}
-                    </motion.div>
-                  )}
-                </div>
-
-                <div className="text-center md:text-left">
-                  <div className="text-sm font-bold uppercase tracking-widest text-purple-400 mb-1">Current Rank</div>
-                  <h2 className={`text-5xl font-black mb-2 ${rank.color}`}>{rank.title}</h2>
-                  <p className="text-gray-400 dark:text-gray-300 max-w-md">
-                    You've solved <span className="text-white font-bold">{completedCount}</span> cases.
-                    {completedCount < totalReleased ? ` Keep investigating to reach the next tier!` : ` You've cleared every file in the cabinet. Legend.`}
-                  </p>
-                </div>
+        {/* Player's record, once there is one */}
+        {!isNewPlayer && (
+          <section
+            aria-label="Your record"
+            className="mt-10 flex flex-col gap-4 rounded-2xl border border-edge bg-card p-[min(1.25rem,6vw)] sm:flex-row sm:items-center sm:gap-6"
+          >
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-4">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-purple-100 dark:bg-gray-900/50">
+                <RankIcon aria-hidden="true" className={`h-7 w-7 ${rank.color}`} />
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-                <div className="bg-white/50 dark:bg-gray-900/40 rounded-2xl p-4 border border-gray-200 dark:border-white/5 flex items-center gap-4 transition-colors">
-                  <div className="bg-blue-100 dark:bg-blue-500/20 p-3 rounded-xl text-blue-600 dark:text-blue-400">
-                    <Star size={24} />
-                  </div>
-                  <div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400 uppercase font-bold">Solved</div>
-                    <div className="text-xl font-bold dark:text-white">{completedCount}</div>
-                  </div>
-                </div>
-
-                <div className="bg-white/50 dark:bg-gray-900/40 rounded-2xl p-4 border border-gray-200 dark:border-white/5 flex items-center gap-4 transition-colors">
-                  <div className="bg-orange-100 dark:bg-orange-500/20 p-3 rounded-xl text-orange-600 dark:text-orange-400">
-                    <Zap size={24} />
-                  </div>
-                  <div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400 uppercase font-bold">Streak</div>
-                    <div className="text-xl font-bold dark:text-white">{streak} Days</div>
-                  </div>
-                </div>
-
-                <div className="bg-white/50 dark:bg-gray-900/40 rounded-2xl p-4 border border-gray-200 dark:border-white/5 flex items-center gap-4 transition-colors">
-                  <div className="bg-purple-100 dark:bg-purple-500/20 p-3 rounded-xl text-purple-600 dark:text-purple-400">
-                    <BookOpen size={24} />
-                  </div>
-                  <div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400 uppercase font-bold">Files</div>
-                    <div className="text-xl font-bold dark:text-white">{totalReleased} Total</div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-4">
-                <Link to={`/puzzle/${nextUnsolvedPuzzle.id}`} className="flex-1">
-                  <button className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold py-5 rounded-2xl transition-all shadow-xl flex items-center justify-center gap-3 group">
-                    <Search className="group-hover:scale-110 transition-transform" />
-                    Quick Play: {nextUnsolvedPuzzle.title}
-                  </button>
-                </Link>
-                <Link to="/puzzles" className="sm:w-auto">
-                  <button className="w-full sm:w-auto bg-gray-700/50 hover:bg-gray-600/50 text-white font-bold py-5 px-8 rounded-2xl transition-all border border-white/10 flex items-center justify-center gap-2">
-                    Case Archive
-                  </button>
-                </Link>
+              <div className="min-w-0 flex-1 basis-40">
+                <h2 className={`text-2xl font-black leading-tight ${rank.color}`}>
+                  <span className="sr-only">Current rank: </span>
+                  {rank.title}
+                </h2>
+                <p className="mt-0.5 text-ink-soft">
+                  You've solved <span className="font-bold text-ink">{completedCount}</span> of {totalReleased} cases.
+                  {allSolved
+                    ? ` That's every case in the cabinet. Legend.`
+                    : nextRank && ` Solve ${nextRank.min - completedCount} more to make ${nextRank.title}.`}
+                </p>
               </div>
             </div>
-          </div>
-        </motion.div>
+            <p className="flex shrink-0 items-center gap-2 border-t border-slate-200 pt-4 text-ink-soft sm:border-l sm:border-t-0 sm:py-2 sm:pl-6 dark:border-white/10">
+              <Zap aria-hidden="true" className="h-5 w-5 text-orange-700 dark:text-orange-400" />
+              Daily streak
+              <span className="font-bold tabular-nums text-ink">
+                {streak} {streak === 1 ? 'day' : 'days'}
+              </span>
+            </p>
+          </section>
+        )}
 
-
-
-        {/* Feature Grid */}
-        <div className="grid md:grid-cols-3 gap-6 mt-12">
-          <div className="card-hover bg-gradient-to-br from-blue-900/50 to-blue-800/50 backdrop-blur-sm rounded-xl p-6 border border-blue-500/30" style={{ animationDelay: '0.6s' }}>
-            <div className="text-4xl mb-3">🧩</div>
-            <h3 className="text-xl font-bold mb-2 text-blue-300">Logic Puzzles</h3>
-            <p className="text-gray-300 text-sm">Use pure deduction to solve mysteries. No guessing required.</p>
-          </div>
-
-          <div className="card-hover bg-gradient-to-br from-purple-900/50 to-purple-800/50 backdrop-blur-sm rounded-xl p-6 border border-purple-500/30" style={{ animationDelay: '0.65s' }}>
-            <div className="text-4xl mb-3">⏱️</div>
-            <h3 className="text-xl font-bold mb-2 text-purple-300">Race the Clock</h3>
-            <p className="text-gray-300 text-sm">Track your solve times and beat your personal records.</p>
-          </div>
-
-          <div className="card-hover bg-gradient-to-br from-amber-900/50 to-amber-800/50 backdrop-blur-sm rounded-xl p-6 border border-amber-500/30" style={{ animationDelay: '0.7s' }}>
-            <div className="text-4xl mb-3">💡</div>
-            <h3 className="text-xl font-bold mb-2 text-amber-300">Smart Hints</h3>
-            <p className="text-gray-300 text-sm">Get progressive hints if you're stuck. Detective Finch has your back.</p>
-          </div>
-        </div>
+        {/* How to play: open for newcomers, tucked away afterwards */}
+        {isNewPlayer ? (
+          <section
+            id="practice"
+            aria-labelledby="practice-heading"
+            className="mt-16 scroll-mt-6 rounded-2xl border border-edge bg-card p-[min(1.25rem,6vw)] sm:p-8"
+          >
+            <h2 id="practice-heading" className="mb-4 text-[min(1.875rem,17vw)] font-black leading-tight tracking-tight text-ink">
+              Crack a practice case
+            </h2>
+            <PracticeCase nextCase={{ ...FIRST_CASE, label: 'Play your first case' }} />
+          </section>
+        ) : (
+          <details className="group/help mt-10 rounded-2xl border border-edge bg-card">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between rounded-2xl px-5 font-bold text-finch [&::-webkit-details-marker]:hidden">
+              How to play
+              <ChevronDown aria-hidden="true" className="h-5 w-5 transition-transform group-open/help:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <div className="group-open/help:animate-fadeIn px-[min(1.25rem,6vw)] pb-6 pt-2 sm:px-8 sm:pb-8">
+              <PracticeCase nextCase={quickPlay} />
+            </div>
+          </details>
+        )}
 
         {/* Detective Marlowe Finch Character Card */}
-        <div className="mt-12 card-hover bg-gradient-to-br from-purple-900/50 to-indigo-900/50 backdrop-blur-sm rounded-xl p-8 border border-purple-500/30 animate-slideUp" style={{ animationDelay: '0.75s' }}>
-          <div className="flex items-start gap-4">
-            <div className="text-6xl">🦅</div>
+        <div className="mt-6 bg-gradient-to-br from-purple-50 to-indigo-100 dark:from-purple-900/50 dark:to-indigo-900/50 dark:backdrop-blur-sm rounded-xl p-6 sm:p-8 border border-purple-300 dark:border-purple-500/30">
+          <div className="flex flex-col items-start gap-4 sm:flex-row">
+            <Bird aria-hidden="true" className="h-14 w-14 shrink-0 fill-current text-purple-950 dark:text-purple-300" />
             <div>
-              <h3 className="text-2xl font-bold text-purple-300 mb-2">Meet Detective Marlowe Finch</h3>
-              <p className="text-gray-300 mb-4 leading-relaxed">
-                Former mathematician turned detective who solves cases through "controlled chaos."
+              <h2 className="text-2xl font-bold text-purple-800 dark:text-purple-300 mb-2">Meet Detective Marlowe Finch</h2>
+              <p className="max-w-[68ch] text-purple-950 dark:text-gray-300 leading-relaxed">
+                Your detective for the Daily Case and the Case Archive. Former mathematician turned detective who solves cases through "controlled chaos."
                 Drinks chamomile tea obsessively, names all office supplies, and maintains an elaborate
                 conspiracy board of yarn for every case. His pet raven, Evidence, judges your deduction skills.
               </p>
-              <div className="flex flex-wrap gap-2">
-                <span className="bg-purple-500/20 text-purple-300 px-3 py-1 rounded-full text-sm border border-purple-500/30">
-                  🍵 Chamomile Enthusiast
-                </span>
-                <span className="bg-indigo-500/20 text-indigo-300 px-3 py-1 rounded-full text-sm border border-indigo-500/30">
-                  🧵 Yarn Board Expert
-                </span>
-                <span className="bg-blue-500/20 text-blue-300 px-3 py-1 rounded-full text-sm border border-blue-500/30">
-                  🔢 Ex-Mathematician
-                </span>
-              </div>
             </div>
           </div>
         </div>
-
-
       </div>
     </Layout>
   );

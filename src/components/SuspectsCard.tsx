@@ -27,15 +27,15 @@ export default function SuspectsCard({ suspects }: SuspectsCardProps) {
             </div>
 
             <h3 className="text-xl font-bold dark:text-white text-center mb-2">{suspect.name}</h3>
-            <p className="text-sm text-gray-600 dark:text-gray-400 text-center mb-3 min-h-[40px]">{suspect.bio}</p>
+            <p className="text-sm text-ink-soft text-center mb-3 min-h-[40px]">{suspect.bio}</p>
 
             <div className="flex flex-wrap gap-1.5 justify-center text-xs">
-              <span className="bg-gray-100 dark:bg-gray-700/50 px-2 py-1 rounded text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-transparent">{suspect.height}</span>
-              <span className="bg-gray-100 dark:bg-gray-700/50 px-2 py-1 rounded text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-transparent">{suspect.build}</span>
-              <span className="bg-gray-100 dark:bg-gray-700/50 px-2 py-1 rounded text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-transparent">{suspect.eyeColor}</span>
-              <span className="bg-gray-100 dark:bg-gray-700/50 px-2 py-1 rounded text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-transparent">{suspect.hairColor}</span>
-              <span className="bg-gray-100 dark:bg-gray-700/50 px-2 py-1 rounded text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-transparent">{suspect.handedness}</span>
-              <span className="bg-gray-100 dark:bg-gray-700/50 px-2 py-1 rounded text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-transparent">{suspect.age}</span>
+              <span className="bg-gray-100 dark:bg-gray-700/50 px-2 py-1 rounded text-ink-soft border border-gray-200 dark:border-transparent">{suspect.height}</span>
+              <span className="bg-gray-100 dark:bg-gray-700/50 px-2 py-1 rounded text-ink-soft border border-gray-200 dark:border-transparent">{suspect.build}</span>
+              <span className="bg-gray-100 dark:bg-gray-700/50 px-2 py-1 rounded text-ink-soft border border-gray-200 dark:border-transparent">{suspect.eyeColor}</span>
+              <span className="bg-gray-100 dark:bg-gray-700/50 px-2 py-1 rounded text-ink-soft border border-gray-200 dark:border-transparent">{suspect.hairColor}</span>
+              <span className="bg-gray-100 dark:bg-gray-700/50 px-2 py-1 rounded text-ink-soft border border-gray-200 dark:border-transparent">{suspect.handedness}</span>
+              <span className="bg-gray-100 dark:bg-gray-700/50 px-2 py-1 rounded text-ink-soft border border-gray-200 dark:border-transparent">{suspect.age}</span>
             </div>
           </div>
         ))}

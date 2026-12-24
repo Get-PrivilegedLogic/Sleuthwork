@@ -13,6 +13,7 @@ import { formatDateString, getTimeUntilMidnight, getTodayDateString } from '../u
 import { formatShareText, copyToClipboard } from '../utils/shareUtils';
 import { Share2, Check } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { BackLink } from '../components/BackLink';
 import { Layout } from '../components/Layout';
 import useSound from 'use-sound';
 
@@ -48,10 +49,6 @@ export default function DailyPuzzlePage() {
     // Countdown to next puzzle
     const [timeUntilNext, setTimeUntilNext] = useState(getTimeUntilMidnight());
     const [shareCopied, setShareCopied] = useState(false);
-
-    useEffect(() => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, []);
 
     // Update countdown every second
     useEffect(() => {
@@ -126,7 +123,7 @@ export default function DailyPuzzlePage() {
     // If completed, show completion screen
     if (isCompleted) {
         return (
-            <Layout maxWidth="4xl">
+            <Layout maxWidth="4xl" title="Daily Case">
                 <div className="relative z-10">
                     <motion.div
                         initial={{ scale: 0.9, y: 20 }}
@@ -141,7 +138,7 @@ export default function DailyPuzzlePage() {
                             🎉
                         </motion.div>
                         <h1 className="text-4xl font-bold text-green-400 mb-4">
-                            Daily Puzzle Complete!
+                            Daily Case Complete!
                         </h1>
                         <p className="text-xl text-gray-300 mb-6">
                             {formatDateString(currentDate)}
@@ -226,7 +223,7 @@ export default function DailyPuzzlePage() {
 
     // Active puzzle UI
     return (
-        <Layout maxWidth="6xl">
+        <Layout maxWidth="6xl" title="Daily Case">
             <div className="relative z-10 space-y-6">
                 <motion.div
                     initial={{ y: -20, opacity: 0 }}
@@ -234,19 +231,15 @@ export default function DailyPuzzlePage() {
                     className="bg-white dark:bg-gradient-to-br dark:from-gray-800 dark:to-gray-900 p-6 rounded-lg border-2 border-purple-500/30 shadow-lg"
                 >
                     <div className="flex justify-between items-start mb-4">
-                        <Link
-                            to="/"
-                            className="inline-flex items-center text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 transition-colors"
-                        >
-                            <span className="mr-2">←</span>
-                            Back to All Puzzles
-                        </Link>
+                        <BackLink to="/">
+            Back to Home
+          </BackLink>
                     </div>
 
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
                         <div>
                             <div className="flex items-center gap-2 mb-1">
-                                <div className="text-sm text-gray-500 dark:text-gray-400">Daily Puzzle</div>
+                                <div className="text-sm text-ink-soft">Daily Case</div>
                                 {date && date !== getTodayDateString() && (
                                     <span className="text-[10px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
                                         Archive
@@ -254,14 +247,14 @@ export default function DailyPuzzlePage() {
                                 )}
                             </div>
                             <h1 className="text-3xl md:text-4xl font-bold dark:text-white">{puzzle.title}</h1>
-                            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{formatDateString(currentDate)}</p>
+                            <p className="text-sm text-ink-soft mt-1">{formatDateString(currentDate)}</p>
                         </div>
                         <div className="flex items-center gap-3">
                             <span className={`inline-block px-4 py-2 rounded-lg border-2 font-bold text-sm uppercase tracking-wider ${getDifficultyBadgeColor(puzzle.difficulty)}`}>
                                 {puzzle.difficulty}
                             </span>
                             {/* Timer Display */}
-                            <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border-2 font-bold text-sm ${isRunning ? 'bg-blue-100 dark:bg-blue-900/30 border-blue-500/50 text-blue-600 dark:text-blue-400' : 'bg-gray-100 dark:bg-gray-900/30 border-gray-400/50 text-gray-500 dark:text-gray-400'
+                            <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border-2 font-bold text-sm ${isRunning ? 'bg-blue-100 dark:bg-blue-900/30 border-blue-500/50 text-blue-600 dark:text-blue-400' : 'bg-gray-100 dark:bg-gray-900/30 border-gray-400/50 text-ink-soft'
                                 }`}>
                                 <span>⏱️</span>
                                 <span className="font-mono">{formattedTime}</span>

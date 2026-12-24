@@ -10,6 +10,7 @@ import StatementsSection from '../components/StatementsSection';
 import type { GridCell } from '../types/puzzle';
 import { useTimer } from '../hooks/useTimer';
 import { STORAGE_KEYS } from '../constants';
+import { BackLink } from '../components/BackLink';
 import { Layout } from '../components/Layout';
 import useSound from 'use-sound';
 
@@ -47,9 +48,8 @@ export default function PuzzlePage() {
   const [selectedWeapon, setSelectedWeapon] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('');
 
-  // Scroll to top and reset timer on puzzle change
+  // Reset timer on puzzle change
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
     resetTimer();
   }, [id, resetTimer]);
 
@@ -140,17 +140,13 @@ export default function PuzzlePage() {
   };
 
   return (
-    <Layout maxWidth="6xl">
+    <Layout maxWidth="6xl" title={puzzle.title}>
       <div className="relative z-10">
         {/* Header */}
         <div className="mb-6 md:mb-8">
-          <Link
-            to="/"
-            className="inline-flex items-center text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 mb-4 transition-colors"
-          >
-            <span className="mr-2">←</span>
-            Back to All Puzzles
-          </Link>
+          <BackLink to="/" className="mb-4">
+            Back to Home
+          </BackLink>
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
             <h1 className="text-3xl md:text-4xl font-bold dark:text-white">{puzzle.title}</h1>
@@ -161,7 +157,7 @@ export default function PuzzlePage() {
               {/* Timer Display */}
               <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border-2 font-bold text-sm ${isRunning
                 ? 'bg-blue-100 dark:bg-blue-900/30 border-blue-500/50 text-blue-600 dark:text-blue-400'
-                : 'bg-gray-100 dark:bg-gray-900/30 border-gray-400/50 text-gray-500 dark:text-gray-400'
+                : 'bg-gray-100 dark:bg-gray-900/30 border-gray-400/50 text-ink-soft'
                 }`}>
                 <span>⏱️</span>
                 <span className="font-mono">{formattedTime}</span>

@@ -4,6 +4,40 @@
 
 @layer base {
 
+  /*
+   * Shared colors, used as text-ink, bg-card, border-edge and so on.
+   * They already carry their opacity, so text-ink/50 won't work.
+   */
+  html {
+    color-scheme: light;
+    --ink: theme('colors.slate.900'); /* headings and key facts */
+    --ink-soft: theme('colors.slate.600'); /* everything else you read */
+    --card: theme('colors.white');
+    --card-quiet: theme('colors.slate.100'); /* closed or secondary */
+    --edge: theme('colors.purple.200');
+    --edge-quiet: theme('colors.slate.300');
+    --edge-story: theme('colors.amber.300');
+    --story: theme('colors.amber.800'); /* Rook and Story Mode */
+    --finch: theme('colors.purple.700'); /* Finch, daily and archive cases */
+    --done: theme('colors.green.800');
+    --done-soft: theme('colors.green.100');
+  }
+
+  html.dark {
+    color-scheme: dark;
+    --ink: theme('colors.white');
+    --ink-soft: theme('colors.gray.300');
+    --card: theme('colors.gray.800 / 50%');
+    --card-quiet: theme('colors.gray.900 / 40%');
+    --edge: theme('colors.purple.500 / 30%');
+    --edge-quiet: theme('colors.white / 15%');
+    --edge-story: theme('colors.amber.400 / 35%');
+    --story: theme('colors.amber.300');
+    --finch: theme('colors.purple.300');
+    --done: theme('colors.green.300');
+    --done-soft: theme('colors.green.900 / 70%');
+  }
+
   html,
   body {
     @apply transition-colors duration-500 min-h-screen;
@@ -19,7 +53,7 @@
     background-image: linear-gradient(to bottom right, #111827, #1e3a8a, #581c87);
   }
 
-  body:not(.dark) {
+  html:not(.dark) body {
     background-image: linear-gradient(to bottom right, #f8fafc, #f1f5f9, #eff6ff);
   }
 }
@@ -61,15 +95,39 @@
     }
   }
 
-  @keyframes float {
-
-    0%,
-    100% {
-      transform: translateY(0px);
+  /* Evidence dropped onto the case file: starts high, tilted and loose */
+  @keyframes land {
+    from {
+      opacity: 0;
+      transform: translateY(-14px) rotate(-7deg) scale(1.12);
+      box-shadow: 0 30px 40px rgb(0 0 0 / 0.35);
     }
+  }
 
-    50% {
-      transform: translateY(-10px);
+  /* Cards settle into place, visible from the first frame */
+  @keyframes rise {
+    from {
+      transform: translateY(16px);
+    }
+  }
+
+  @keyframes verdict {
+    from {
+      opacity: 0;
+      transform: scale(1.2);
+    }
+  }
+
+  @keyframes drawStroke {
+    from {
+      stroke-dashoffset: 24;
+    }
+  }
+
+  /* The tick's path runs right to left, so draw it from its far end */
+  @keyframes drawStrokeBack {
+    from {
+      stroke-dashoffset: -24;
     }
   }
 
@@ -120,8 +178,34 @@
     animation: gradientShift 8s ease infinite;
   }
 
-  .animate-float {
-    animation: float 3s ease-in-out infinite;
+  .animate-land {
+    animation: land 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.25s backwards;
+  }
+
+  .animate-rise {
+    animation: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .animate-verdict {
+    transform-origin: left center;
+    animation: verdict 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .draw-cross path,
+  .draw-check path {
+    stroke-dasharray: 24;
+  }
+
+  .draw-cross path {
+    animation: drawStroke 0.12s ease-out backwards;
+  }
+
+  .draw-cross path + path {
+    animation-delay: 0.09s;
+  }
+
+  .draw-check path {
+    animation: drawStrokeBack 0.2s ease-out;
   }
 
   .animate-pulse-glow {
@@ -147,5 +231,30 @@
 
   .ludicrous-glow {
     animation: ludicrousGlow 3s ease-in-out infinite;
+  }
+
+  /* Reduced motion: nothing travels or loops, but things still fade in */
+  @media (prefers-reduced-motion: reduce) {
+
+    .animate-slideUp,
+    .animate-land,
+    .animate-verdict,
+    .draw-cross,
+    .draw-check {
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    .draw-cross path,
+    .draw-check path,
+    .animate-rise,
+    .animate-bounce,
+    .animate-pulse,
+    .ludicrous-glow {
+      animation: none;
+    }
+
+    .card-hover:hover {
+      transform: none;
+    }
   }
 }
