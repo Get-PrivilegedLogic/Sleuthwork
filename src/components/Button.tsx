@@ -35,3 +35,19 @@ export function ButtonLink({ to, look = 'finch', className = '', children }: { t
     </Link>
   );
 }
+
+/** One choice in a group of filters or views. */
+export function ToggleButton({ isOn, onClick, children }: { isOn: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={isOn}
+      onClick={onClick}
+      className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
+        isOn ? 'border-finch-fill bg-finch-fill text-white' : 'border-edge-quiet text-ink hover:border-finch'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}

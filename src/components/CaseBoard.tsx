@@ -2,8 +2,9 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CircleCheck, MessageSquareQuote, SearchCheck, Timer, Volume2, VolumeX } from 'lucide-react';
 import { STORAGE_KEYS } from '../constants';
 import { useCaseTimer, type CaseTimer } from '../hooks/useCaseTimer';
-import type { Difficulty, GridCell, Puzzle } from '../types/puzzle';
+import type { GridCell, Puzzle } from '../types/puzzle';
 import { formatDuration } from '../utils/dateUtils';
+import { DIFFICULTY_COLOR } from '../utils/difficulty';
 import { isSoundOn, playAnswerSound, setSoundOn } from '../utils/sounds';
 import { readString, writeString } from '../utils/storage';
 import { AnswerPanel, type Outcome } from './AnswerPanel';
@@ -11,13 +12,6 @@ import { CaseEvidence } from './EvidenceCards';
 import { HintsPanel } from './HintsPanel';
 import LogicGrid from './LogicGrid';
 import { Panel } from './Panel';
-
-const DIFFICULTY_COLOR: Record<Difficulty, string> = {
-  easy: 'text-done',
-  medium: 'text-hint',
-  hard: 'text-bad',
-  ludicrous: 'text-finch',
-};
 
 function TimerDisplay({ timer }: { timer: CaseTimer }) {
   const seconds = useSyncExternalStore(timer.subscribe, timer.getSeconds);

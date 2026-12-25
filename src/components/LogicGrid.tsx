@@ -4,6 +4,7 @@ import type { GridCell, Location, Motive, Suspect, Weapon } from '../types/puzzl
 import { useScrollsRight } from '../hooks/useScrollsRight';
 import { getIcon } from '../utils/iconMapping';
 import { hasMarks, markName, nextMark } from '../utils/marks';
+import { ToggleButton } from './Button';
 import { Mark } from './Mark';
 import { Panel } from './Panel';
 
@@ -63,19 +64,9 @@ export default function LogicGrid({ suspects, weapons, locations, motives = [], 
     >
       <div role="group" aria-label="Choose a grid" className="mb-4 flex flex-wrap gap-2">
         {pairs.map(([row, col], index) => (
-          <button
-            key={row + col}
-            type="button"
-            aria-pressed={index === active}
-            onClick={() => setActive(index)}
-            className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
-              index === active
-                ? 'border-finch-fill bg-finch-fill text-white'
-                : 'border-edge-quiet text-ink hover:border-finch'
-            }`}
-          >
+          <ToggleButton key={row + col} isOn={index === active} onClick={() => setActive(index)}>
             {row} × {col}
-          </button>
+          </ToggleButton>
         ))}
       </div>
 

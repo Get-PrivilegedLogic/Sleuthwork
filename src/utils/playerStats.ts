@@ -73,6 +73,15 @@ export const recordDailySolve = (date: string): void => saveSolvedDates(date, da
 export const isDailyRevealed = (date: string): boolean =>
     readString(STORAGE_KEYS.DAILY_PUZZLE_REVEALED) === date;
 
+/**
+ * Where a day's time and marks are. The day last played keeps the keys for
+ * today's case until the daily page opens on a new day.
+ */
+const getSavedDaily = (date: string) =>
+    readString(STORAGE_KEYS.DAILY_PUZZLE_DATE) === date
+        ? { time: STORAGE_KEYS.DAILY_PUZZLE_TIME, grid: STORAGE_KEYS.DAILY_PUZZLE_GRID }
+        : { time: `daily-time-${date}`, grid: `daily-grid-${date}` };
+
 export const isClassicSolved = (puzzleId: string): boolean =>
     readString(STORAGE_KEYS.BEST_TIME(puzzleId)) !== null;
 
@@ -83,13 +92,13 @@ export const getLiveStreak = (today: string): number => {
     return getDaysDifference(lastSolved, today) <= 1 ? readCount(STORAGE_KEYS.DAILY_STREAK) : 0;
 };
 
-export type TodayStatus =
+export type CaseStatus =
     | { state: 'new' }
     | { state: 'started' }
     | { state: 'revealed' }
     | { state: 'solved'; seconds: number };
 
-export const getTodayStatus = (today: string): TodayStatus => {
+export const getTodayStatus = (today: string): CaseStatus => {
     // Today's keys are only cleared when the daily page opens, so check their date
     if (readString(STORAGE_KEYS.DAILY_PUZZLE_DATE) !== today) return { state: 'new' };
     if (readString(STORAGE_KEYS.DAILY_PUZZLE_COMPLETED) === 'true') {
@@ -113,8 +122,37 @@ export interface QuickPlay extends CaseLink {
 const describeCase = ({ difficulty, suspects }: Puzzle): string =>
     `${difficulty[0].toUpperCase()}${difficulty.slice(1)}, ${suspects.length} suspects`;
 
-const getDailyCase = (date: string): Puzzle =>
-    generatePuzzle(date, `daily-${getDaysSinceLaunch(LAUNCH_EPOCH, date)}`);
+const dailyCases = new Map<string, Puzzle>();
+
+/** A date's daily case. The same date always gives the same case, so each is made once. */
+export const getDailyCase = (date: string): Puzzle => {
+    let puzzle = dailyCases.get(date);
+    if (!puzzle) {
+        puzzle = generatePuzzle(date, `daily-${getDaysSinceLaunch(LAUNCH_EPOCH, date)}`);
+        dailyCases.set(date, puzzle);
+    }
+    return puzzle;
+};
+
+/** The dates of the daily cases in the archive, newest first. */
+export const getArchivedDates = (today: string): string[] => {
+    const dates: string[] = [];
+    for (let date = today; date >= FIRST_ARCHIVED_DAILY; date = addDays(date, -1)) dates.push(date);
+    return dates;
+};
+
+export const getClassicStatus = (puzzleId: string): CaseStatus => {
+    if (isClassicSolved(puzzleId)) return { state: 'solved', seconds: readCount(STORAGE_KEYS.BEST_TIME(puzzleId)) };
+    return { state: hasMarks(toMarks(readJson(STORAGE_KEYS.GRID_STATE(puzzleId)))) ? 'started' : 'new' };
+};
+
+export const getDailyStatus = (date: string, solvedDates: Set<string>): CaseStatus => {
+    const saved = getSavedDaily(date);
+    // Some older solves are known only from the streak, without a time
+    if (solvedDates.has(date)) return { state: 'solved', seconds: readCount(saved.time) };
+    if (isDailyRevealed(date)) return { state: 'revealed' };
+    return { state: hasMarks(toMarks(readJson(saved.grid))) ? 'started' : 'new' };
+};
 
 const linkToClassic = (puzzle: Puzzle): CaseLink => ({
     title: puzzle.title,

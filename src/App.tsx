@@ -2,7 +2,7 @@ import { Suspense, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import HomePage from './pages/HomePage';
 import { ThemeProvider } from './context/ThemeContext';
-import { useScrollToTop } from './hooks/usePageArrival';
+import { useScrollPosition } from './hooks/usePageArrival';
 import { lazyPage } from './utils/lazyPage';
 
 const loadPage = {
@@ -44,8 +44,8 @@ function usePrefetchPages() {
   }, []);
 }
 
-function ScrollToTop() {
-  useScrollToTop();
+function ScrollPosition() {
+  useScrollPosition();
   return null;
 }
 
@@ -56,7 +56,7 @@ function App() {
     <ThemeProvider>
       <Router>
         <Suspense fallback={null}>
-          <ScrollToTop />
+          <ScrollPosition />
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/daily" element={<DailyPuzzlePage />} />
