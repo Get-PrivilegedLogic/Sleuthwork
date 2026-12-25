@@ -48,7 +48,7 @@ Today, carried facts appear only within a chapter. Continuity between chapters i
 
 **Story content status:** Chapter 1 has six complete cases. Chapters 2 to 5 each hold one placeholder that shows "Coming soon".
 
-**Spoilers:** `docs/CHAPTER_BOOK_DESIGN.md` names the campaign's mastermind. Never reveal it in marketing, previews, metadata or early-chapter UI.
+**Spoilers:** `docs/CHAPTER_BOOK_DESIGN.md` names the campaign's mastermind, so it is kept out of the public repository. Never reveal it in marketing, previews, metadata or early-chapter UI.
 
 **Undecided:**
 - Whether Story Mode will carry ads. The story design doc plans slots; this is not confirmed.
@@ -67,7 +67,7 @@ Today, carried facts appear only within a chapter. Continuity between chapters i
 
 - Classic cases: `src/data/puzzles/`
 - Story content: `src/data/chapters/` (Chapter 1 is the only complete sample)
-- Story plan, characters and arc: `docs/CHAPTER_BOOK_DESIGN.md`
+- Story plan, characters and arc: `docs/CHAPTER_BOOK_DESIGN.md` (local only, not in the public repository)
 - Story Mode review: `docs/STORY_MODE_REVIEW.md` (partly outdated; several items are already fixed)
 - Artwork: Rook's portrait and five chapter illustrations in `public/images/story-mode/`. Marlowe Finch has no portrait.
 - Link-preview image: `public/og-image.jpg`, made from the Rook hero artwork.

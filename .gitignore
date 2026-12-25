@@ -36,3 +36,9 @@ update-dist.ps1
 
 # AWS CLI outputs
 *.bak
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Story plan, kept private because it names the mastermind
+docs/CHAPTER_BOOK_DESIGN.md

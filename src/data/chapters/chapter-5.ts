@@ -5,7 +5,7 @@ import type { Chapter } from '../../types/chapterTypes';
  * Setting: Day 7 — final approach to Miami, last night at sea
  * Tone: Intense, climactic, satisfying | Dawn gold, navy, sharp contrast
  *
- * No single victim — all surviving characters converge. Mastermind revealed: Felix Marsh.
+ * No single victim — all surviving characters converge. The mastermind is revealed (see the private story plan).
  * Suspects (final lineup): Felix Marsh, Captain Elena Vasquez, Dr. Nadia Osei, Margot Ashby, Isla Whitfield
  * Locations: Observatory Lounge, Captain’s Suite, Helipad, Cargo Hold, Docking Bridge
  * Weapons: Flare Gun, Belaying Pin, Lifeboat Oar, Pool Cue, Brass Candlestick

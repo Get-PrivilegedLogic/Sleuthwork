@@ -1,50 +1,36 @@
-# Sleuthwork 🕵️
+# Sleuthwork
 
-Daily logic puzzle mysteries. Pure deduction.
+Murder mysteries you solve with a logic grid. No guessing required, though nobody will stop you.
 
-Live at: [https://sleuthwork.app](https://sleuthwork.app)
+**Play it at [sleuthwork.app](https://sleuthwork.app)**
 
-## About
+![The Sleuthwork home page: Detective Rook Pemberton on the deck of a cruise ship, with buttons for Story Mode and the Daily Case](docs/screenshots/home.webp)
 
-Sleuthwork is a daily logic puzzle game where you play as Detective Marlowe Finch, solving murder mysteries through pure deductive reasoning. Use interconnected grids to eliminate possibilities and find the killer.
+## How it plays
 
-## Features
+Each case gives you suspects, weapons, locations and a handful of clues. Mark what you can rule out on the grid, confirm what is left, then name the culprit.
 
-- 🧩 Logic-based deduction puzzles
-- ⏱️ Timer with best time tracking
-- 💡 Progressive hint system
-- ⌨️ Full keyboard navigation
-- 📱 Fully responsive design
-- 🎨 Premium animated UI
+![A logic grid matching three suspects to three weapons, with some squares ruled out and one confirmed](docs/screenshots/logic-grid.webp)
 
-## Tech Stack
+- **Daily Case:** a new mystery every day with Detective Marlowe Finch.
+- **Story Mode:** *Murder on the Utopia*, starring Detective Rook Pemberton. What you prove in one case becomes evidence in the next. Chapter 1 is playable and later chapters are in progress.
+- **Case Archive:** past cases by month, with filters and your solve status.
+- **Practice case:** a short walkthrough for anyone new to logic grids.
+
+Every case works by keyboard, touch and mouse, in light and dark mode, with hints and best times. Progress is saved in your browser, so there is no account to create.
+
+## Tech stack
 
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS
-- **Hosting:** AWS S3 + CloudFront
-- **DNS:** Route 53
-- **CI/CD:** GitHub Actions
+- **Tests:** Vitest and Testing Library
+- **Hosting:** AWS S3 and CloudFront, with DNS in Route 53
+- **CI/CD:** GitHub Actions deploys every push to `main`
 
 ## Development
+
 ```bash
-# Install dependencies
-npm install
-
-# Run dev server
-npm run dev
-
-# Build for production
-npm run build
+npm install      # install dependencies
+npm run dev      # start the dev server
+npm test         # run the tests
+npm run build    # type-check and build for production
 ```
-
-## Deploy
-
-Automatically deploys to AWS on push to `main` branch via GitHub Actions.
-
-Manual deploy:
-```bash
-.\deploy.ps1
-```
-
-## License
-
-MIT License - see LICENSE file for details
