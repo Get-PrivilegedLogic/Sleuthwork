@@ -3,6 +3,7 @@ import { LAUNCH_EPOCH, STORAGE_KEYS } from '../constants';
 import { addDays, getDaysDifference, getDaysSinceLaunch } from './dateUtils';
 import { generatePuzzle } from './puzzleGenerator';
 import type { Puzzle } from '../types/puzzle';
+import { hasMarks, toMarks } from './marks';
 import { listKeys, readCount, readJson, readString, writeString } from './storage';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -48,10 +49,13 @@ export const readSolvedDailyDates = (today: string): Set<string> => {
     return dates;
 };
 
-/** Adds a solved date to the ledger. Call before the stored streak changes. */
-export const recordDailySolve = (date: string): void => {
-    const dates = readSolvedDailyDates(date);
-    dates.add(date);
+/**
+ * Writes every known solved date to the ledger. Call before the stored streak
+ * changes, because the streak is the only evidence of some older solves.
+ */
+export const saveSolvedDates = (today: string, newlySolved?: string): void => {
+    const dates = readSolvedDailyDates(today);
+    if (newlySolved) dates.add(newlySolved);
     // Keep later dates already on record, e.g. after a clock or timezone change
     const ledger = readJson(STORAGE_KEYS.DAILY_SOLVED_DATES);
     if (Array.isArray(ledger)) {
@@ -61,6 +65,13 @@ export const recordDailySolve = (date: string): void => {
     }
     writeString(STORAGE_KEYS.DAILY_SOLVED_DATES, JSON.stringify([...dates].sort()));
 };
+
+/** Adds a solved date to the ledger. Call before the stored streak changes. */
+export const recordDailySolve = (date: string): void => saveSolvedDates(date, date);
+
+/** Whether the player gave up on this day's Daily Case and saw the answer. */
+export const isDailyRevealed = (date: string): boolean =>
+    readString(STORAGE_KEYS.DAILY_PUZZLE_REVEALED) === date;
 
 export const isClassicSolved = (puzzleId: string): boolean =>
     readString(STORAGE_KEYS.BEST_TIME(puzzleId)) !== null;
@@ -75,6 +86,7 @@ export const getLiveStreak = (today: string): number => {
 export type TodayStatus =
     | { state: 'new' }
     | { state: 'started' }
+    | { state: 'revealed' }
     | { state: 'solved'; seconds: number };
 
 export const getTodayStatus = (today: string): TodayStatus => {
@@ -83,10 +95,8 @@ export const getTodayStatus = (today: string): TodayStatus => {
     if (readString(STORAGE_KEYS.DAILY_PUZZLE_COMPLETED) === 'true') {
         return { state: 'solved', seconds: readCount(STORAGE_KEYS.DAILY_PUZZLE_TIME) };
     }
-    const grid = readJson(STORAGE_KEYS.DAILY_PUZZLE_GRID);
-    const hasMarks = !!grid && typeof grid === 'object' &&
-        Object.values(grid).some((cell) => cell === 'check' || cell === 'cross');
-    return { state: hasMarks ? 'started' : 'new' };
+    if (isDailyRevealed(today)) return { state: 'revealed' };
+    return { state: hasMarks(toMarks(readJson(STORAGE_KEYS.DAILY_PUZZLE_GRID))) ? 'started' : 'new' };
 };
 
 export interface CaseLink {
@@ -127,7 +137,8 @@ export const getQuickPlay = (today: string, solvedDates: Set<string>): QuickPlay
     while (date >= FIRST_ARCHIVED_DAILY && solvedDates.has(date)) date = addDays(date, -1);
     if (date < FIRST_ARCHIVED_DAILY) date = today;
 
-    if (!solvedDates.has(date)) {
+    // Today's case is closed once its answer has been shown
+    if (!solvedDates.has(date) && !(date === today && isDailyRevealed(today))) {
         const daily = getDailyCase(date);
         return {
             label: 'Quick Play',

@@ -54,7 +54,7 @@ export const puzzle6: Puzzle = {
       description: 'Thick cotton towel from the laundry bin.',
       weight: 'Light-weight',
       type: 'Other',
-      icon: 'user'
+      icon: 'cloth'
     },
     {
       name: 'Jump Rope',

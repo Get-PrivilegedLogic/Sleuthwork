@@ -1,79 +1,31 @@
-import { motion } from 'framer-motion';
 import type { NarrativeSegment } from '../types/chapterTypes';
+import { StoryArt } from './StoryArt';
 
-interface NarrativePanelProps {
-    narrative: NarrativeSegment;
-    chapterThemeColor?: string; // Tailwind color name, e.g. 'teal', 'amber'
-}
-
-const SPEAKER_AVATARS: Record<string, string> = {
-    'Rook Pemberton': '🕵️',
+const THEMES = {
+  teal: 'border-teal-600/40 bg-teal-50 text-teal-950 dark:bg-teal-950/60 dark:text-teal-50',
+  amber: 'border-amber-600/40 bg-amber-50 text-amber-950 dark:bg-amber-950/60 dark:text-amber-50',
+  slate: 'border-slate-500/40 bg-slate-100 text-slate-900 dark:bg-slate-900/60 dark:text-slate-100',
+  red: 'border-red-600/40 bg-red-50 text-red-950 dark:bg-red-950/60 dark:text-red-50',
+  indigo: 'border-indigo-600/40 bg-indigo-50 text-indigo-950 dark:bg-indigo-950/60 dark:text-indigo-50',
 };
 
-export default function NarrativePanel({
-    narrative,
-    chapterThemeColor = 'teal',
-}: NarrativePanelProps) {
-    const hasSpeaker = !!narrative.speakerName;
-    const avatar = narrative.speakerName ? SPEAKER_AVATARS[narrative.speakerName] ?? '💬' : null;
+export type NarrativeTheme = keyof typeof THEMES;
 
-    // Map theme color names to tailwind class groups
-    const colorMap: Record<string, { border: string; bg: string; text: string; badge: string }> = {
-        teal: {
-            border: 'border-teal-500/40',
-            bg: 'from-teal-900/30 to-teal-800/20',
-            text: 'text-teal-100',
-            badge: 'bg-teal-700/50 text-teal-200',
-        },
-        amber: {
-            border: 'border-amber-500/40',
-            bg: 'from-amber-900/30 to-amber-800/20',
-            text: 'text-amber-100',
-            badge: 'bg-amber-700/50 text-amber-200',
-        },
-        slate: {
-            border: 'border-slate-500/40',
-            bg: 'from-slate-800/30 to-slate-700/20',
-            text: 'text-slate-100',
-            badge: 'bg-slate-700/50 text-slate-200',
-        },
-        red: {
-            border: 'border-red-500/40',
-            bg: 'from-red-900/30 to-red-800/20',
-            text: 'text-red-100',
-            badge: 'bg-red-700/50 text-red-200',
-        },
-        indigo: {
-            border: 'border-indigo-500/40',
-            bg: 'from-indigo-900/30 to-indigo-800/20',
-            text: 'text-indigo-100',
-            badge: 'bg-indigo-700/50 text-indigo-200',
-        },
-    };
-
-    const colors = colorMap[chapterThemeColor] ?? colorMap['teal'];
-
-    return (
-        <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
-            className={`bg-gradient-to-br ${colors.bg} border ${colors.border} rounded-xl p-5 my-6 shadow-lg`}
-        >
-            {hasSpeaker && (
-                <div className="flex items-center gap-3 mb-3">
-                    <div className="text-3xl">{avatar}</div>
-                    <div>
-                        <span className={`text-xs font-bold uppercase tracking-widest ${colors.badge} px-2 py-0.5 rounded-full`}>
-                            {narrative.speakerName}
-                        </span>
-                    </div>
-                </div>
-            )}
-
-            <p className={`italic leading-relaxed text-base ${colors.text}`}>
-                "{narrative.text}"
-            </p>
-        </motion.div>
-    );
+/** A passage of the story, with whoever is speaking. */
+export default function NarrativePanel({ narrative, theme }: { narrative: NarrativeSegment; theme: NarrativeTheme }) {
+  return (
+    <div className={`my-6 animate-rise rounded-2xl border p-5 text-left md:p-6 ${THEMES[theme]}`}>
+      {narrative.speakerName && (
+        <div className="mb-3 flex items-center gap-3 font-bold">
+          {narrative.speakerName === 'Rook Pemberton' && (
+            <span className="h-12 w-12 shrink-0 overflow-hidden rounded-full">
+              <StoryArt art="rook-face" shape="square" sizes="3rem" fallback={null} />
+            </span>
+          )}
+          {narrative.speakerName}
+        </div>
+      )}
+      <p className="max-w-[68ch] text-lg leading-relaxed">{narrative.text}</p>
+    </div>
+  );
 }

@@ -52,6 +52,26 @@ import {
   Ghost,
   Sofa,
   Armchair,
+  Laptop,
+  Spade,
+  Mic,
+  Wrench,
+  GlassWater,
+  Pickaxe,
+  Cog,
+  Flag,
+  Lamp,
+  Grip,
+  Waves,
+  Diamond,
+  Crown,
+  Telescope,
+  Star,
+  Settings,
+  Navigation,
+  Shirt,
+  Stethoscope,
+  CircleHelp,
   type LucideIcon
 } from 'lucide-react';
 
@@ -59,10 +79,13 @@ const iconMap: Record<string, LucideIcon> = {
   // People icons
   'user': User,
   'user-tie': Contact,
-  'user-nurse': User,
+  'user-nurse': Stethoscope,
   'user-shield': Shield,
   'user-secret': VenetianMask,
   'user-graduate': GraduationCap,
+  'laptop': Laptop,
+  'spade': Spade,
+  'mic': Mic,
 
   // Weapon icons
   'knife': Knife,
@@ -85,6 +108,15 @@ const iconMap: Record<string, LucideIcon> = {
   'pen': PenTool,
   'zap': Zap,
   'crosshair': Crosshair,
+  'wrench': Wrench,
+  'glass-water': GlassWater,
+  'wine': Wine,
+  'pickaxe': Pickaxe,
+  'cog': Cog,
+  'flag': Flag,
+  'lamp': Lamp,
+  'bar-chart': Grip,
+  'cloth': Shirt,
 
   // Location icons
   'building': Building,
@@ -117,9 +149,17 @@ const iconMap: Record<string, LucideIcon> = {
   'music': Music,
   'bath': Bath,
   'search': Search,
-  'grid': Grid
+  'grid': Grid,
+  'waves': Waves,
+  'diamond': Diamond,
+  'crown': Crown,
+  'telescope': Telescope,
+  'star': Star,
+  'settings': Settings,
+  'navigation': Navigation
 };
 
 export function getIcon(iconName: string): LucideIcon {
-  return iconMap[iconName] || User; // Default to user icon if not found
+  // A question mark, so a missing icon can't be mistaken for a person
+  return iconMap[iconName] || CircleHelp;
 }

@@ -32,6 +32,20 @@ function saveProgress(progress: StoryModeProgress): void {
   writeString(STORAGE_KEYS.STORY_MODE_PROGRESS, JSON.stringify(progress));
 }
 
+const isRevealed = (cp: ChapterProgress | undefined, puzzleId: string): boolean =>
+  Array.isArray(cp?.revealedPuzzleIds) && cp.revealedPuzzleIds.includes(puzzleId);
+
+/** The finished cases the player solved, leaving out those they gave up on. */
+export const getSolvedIds = (cp: ChapterProgress | undefined): string[] =>
+  (cp?.completedPuzzleIds ?? []).filter((id) => !isRevealed(cp, id));
+
+const startChapter = (chapterId: string): ChapterProgress => ({
+  chapterId,
+  completedPuzzleIds: [],
+  currentPuzzleIndex: 0,
+  unlockedAt: new Date().toISOString(),
+});
+
 export function useChapterProgress() {
   const [progress, setProgress] = useState<StoryModeProgress>(loadProgress);
 
@@ -74,38 +88,36 @@ export function useChapterProgress() {
     [progress.chapters, isChapterUnlocked]
   );
 
+  /**
+   * Finishes a case, which unlocks the next one. With `revealed`, the player
+   * gave up: the story goes on, but the case doesn't count as solved.
+   */
   const markPuzzleComplete = useCallback(
-    (chapterId: string, puzzleIndex: number) => {
-      const chapter = chapters.find((c) => c.id === chapterId);
-      if (!chapter || puzzleIndex < 0 || puzzleIndex >= chapter.puzzles.length) return;
-      const puzzle = chapter.puzzles[puzzleIndex];
-      const next = { ...progress };
-      const cp: ChapterProgress = next.chapters[chapterId] ?? {
-        chapterId,
-        completedPuzzleIds: [],
-        currentPuzzleIndex: 0,
-        unlockedAt: new Date().toISOString(),
-      };
-      if (cp.completedPuzzleIds.includes(puzzle.id)) return;
-      cp.completedPuzzleIds = [...cp.completedPuzzleIds, puzzle.id];
-      cp.currentPuzzleIndex = puzzleIndex + 1;
-      next.chapters[chapterId] = cp;
-      next.currentChapterId = chapterId;
+    (chapterId: string, puzzleIndex: number, { revealed = false } = {}) => {
+      const chapterIndex = chapters.findIndex((c) => c.id === chapterId);
+      const chapter = chapters[chapterIndex];
+      const puzzle = chapter?.puzzles[puzzleIndex];
+      if (!puzzle) return;
 
-      const allDone = cp.currentPuzzleIndex >= chapter.puzzles.length;
-      if (allDone) {
-        const chapterIdx = chapters.findIndex((c) => c.id === chapterId);
-        if (chapterIdx >= 0 && chapterIdx < chapters.length - 1) {
-          const nextChapter = chapters[chapterIdx + 1];
-          next.chapters[nextChapter.id] = {
-            chapterId: nextChapter.id,
-            completedPuzzleIds: [],
-            currentPuzzleIndex: 0,
-            unlockedAt: new Date().toISOString(),
-          };
-        }
+      const cp = progress.chapters[chapterId] ?? startChapter(chapterId);
+      const isFinished = cp.completedPuzzleIds.includes(puzzle.id);
+      // Nothing to add, unless a case given up on earlier is now solved
+      if (isFinished && (revealed || !isRevealed(cp, puzzle.id))) return;
+
+      const otherRevealed = cp.completedPuzzleIds.filter((id) => isRevealed(cp, id)).filter((id) => id !== puzzle.id);
+      const updated: ChapterProgress = {
+        ...cp,
+        completedPuzzleIds: isFinished ? cp.completedPuzzleIds : [...cp.completedPuzzleIds, puzzle.id],
+        revealedPuzzleIds: revealed ? [...otherRevealed, puzzle.id] : otherRevealed,
+        currentPuzzleIndex: Math.max(cp.currentPuzzleIndex, puzzleIndex + 1),
+      };
+      const nextChapters = { ...progress.chapters, [chapterId]: updated };
+
+      const nextChapter = chapters[chapterIndex + 1];
+      if (nextChapter && updated.currentPuzzleIndex >= chapter.puzzles.length) {
+        nextChapters[nextChapter.id] ??= startChapter(nextChapter.id);
       }
-      persist(next);
+      persist({ currentChapterId: chapterId, chapters: nextChapters });
     },
     [progress, persist]
   );
@@ -154,7 +166,7 @@ export function useChapterProgress() {
       const cp = progress.chapters[c.id];
       if (cp) {
         chapterNum = c.chapterNumber;
-        puzzlesSolved += cp.completedPuzzleIds.length;
+        puzzlesSolved += getSolvedIds(cp).length;
       }
     }
     const totalChapters = chapters.length;
@@ -163,7 +175,7 @@ export function useChapterProgress() {
     return { chapterNum, puzzlesSolved, totalChapters, playablePuzzles };
   }, [progress.chapters]);
 
-  /** The first unsolved case in the chapters reached so far, or null when none is left. */
+  /** The first unfinished case in the chapters reached so far, or null when none is left. */
   const storyNext = (() => {
     for (const c of chapters) {
       const cp = progress.chapters[c.id];
@@ -184,8 +196,8 @@ export function useChapterProgress() {
 
   /** What the story button says, and where it goes. */
   const storyAction = (() => {
-    const anySolved = Object.values(progress.chapters).some((cp) => cp.completedPuzzleIds.length > 0);
-    if (!anySolved) return { label: 'Start Story Mode', to: '/story' };
+    const hasStarted = Object.values(progress.chapters).some((cp) => cp.completedPuzzleIds.length > 0);
+    if (!hasStarted) return { label: 'Start Story Mode', to: '/story' };
     if (!storyNext || storyNext.isPlaceholder) return { label: 'Review Story Mode', to: '/story' };
     return { label: `Continue: ${storyNext.title}`, to: `/story/${storyNext.chapterId}/${storyNext.puzzleIndex}` };
   })();

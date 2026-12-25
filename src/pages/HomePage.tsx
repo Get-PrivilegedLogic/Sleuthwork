@@ -18,7 +18,7 @@ import {
   ShieldCheck,
   Zap,
 } from 'lucide-react';
-import { getTimeUntilMidnight, getTodayDateString } from '../utils/dateUtils';
+import { formatDuration, getTimeUntilMidnight, getTodayDateString } from '../utils/dateUtils';
 import {
   getArchiveSize,
   getCaseRecord,
@@ -41,9 +41,6 @@ const RANKS = [
 ];
 
 const FIRST_CASE = { title: chapters[0].puzzles[0].title, to: `/story/${chapters[0].id}/0` };
-
-const formatSolveTime = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 const formatDay = (date: string) =>
   new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
@@ -93,10 +90,16 @@ export default function HomePage() {
                       </span>
                       {todayStatus.state === 'new' && 'Solve it with Detective Marlowe Finch'}
                       {todayStatus.state === 'started' && 'Pick up where you left off'}
+                      {todayStatus.state === 'revealed' && (
+                        <>
+                          <span className="block">You've seen the answer to this one</span>
+                          <span className="block text-sm mt-0.5">{formatNextCase()}</span>
+                        </>
+                      )}
                       {todayStatus.state === 'solved' && (
                         <>
                           <span className="block">
-                            {todayStatus.seconds > 0 ? `Solved in ${formatSolveTime(todayStatus.seconds)}` : 'Solved'}
+                            {todayStatus.seconds > 0 ? `Solved in ${formatDuration(todayStatus.seconds)}` : 'Solved'}
                           </span>
                           <span className="block text-sm mt-0.5">{formatNextCase()}</span>
                           <span className="block text-sm mt-0.5">View or share your result</span>

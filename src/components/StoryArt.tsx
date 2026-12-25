@@ -8,7 +8,7 @@ const srcSet = (art: string, shape: keyof typeof WIDTHS, type: string) =>
   WIDTHS[shape].map((w) => `${ART}/${art}-${shape}-${w}.${type} ${w}w`).join(', ');
 
 interface StoryArtProps {
-  /** `rook` or a chapter id. Only chapters come in `wide`. */
+  /** `rook`, `rook-face` or a chapter id. Only chapters come in `wide`. */
   art: string;
   shape: keyof typeof WIDTHS;
   /** How wide the picture is shown, so the browser can pick a file */

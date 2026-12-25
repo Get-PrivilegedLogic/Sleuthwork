@@ -53,6 +53,17 @@ export const addDays = (dateString: string, days: number): string => {
 };
 
 /**
+ * Format a solve time for display
+ * Example: 252 -> "4:12", 3900 -> "1:05:00"
+ */
+export const formatDuration = (totalSeconds: number): string => {
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = String(totalSeconds % 60).padStart(2, '0');
+    return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`;
+};
+
+/**
  * Get time remaining until midnight (next puzzle)
  */
 export const getTimeUntilMidnight = (): { hours: number; minutes: number; seconds: number } => {

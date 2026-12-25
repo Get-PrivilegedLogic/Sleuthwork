@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { getSolvedIds } from '../hooks/useChapterProgress';
 import type { Chapter } from '../types/chapterTypes';
 import type { ChapterProgress } from '../types/chapterTypes';
 
@@ -18,6 +18,8 @@ export default function ChapterProgressBar({
     const totalPuzzles = chapter.puzzles.length;
     const completedIds = new Set(progress?.completedPuzzleIds ?? []);
 
+    const solvedIds = new Set(getSolvedIds(progress));
+
     return (
         <div className="w-full py-4">
             <div className="flex flex-wrap items-center justify-between gap-x-4 mb-3">
@@ -25,7 +27,7 @@ export default function ChapterProgressBar({
                     Chapter progress
                 </span>
                 <span className="text-sm text-ink-soft">
-                    {completedIds.size} of {totalPuzzles} cases solved
+                    {solvedIds.size} of {totalPuzzles} cases solved
                 </span>
             </div>
 
@@ -41,7 +43,7 @@ export default function ChapterProgressBar({
                     const canClick = (isCompleted || isCurrent) && !!onPuzzleClick;
 
                     let nodeStyle = '';
-                    if (isCompleted) {
+                    if (solvedIds.has(puzzle.id)) {
                         nodeStyle = 'bg-green-700 border-green-500 text-white';
                     } else if (isCurrent) {
                         nodeStyle = 'bg-amber-400 border-amber-600 text-amber-950 ring-4 ring-amber-500/30';
@@ -51,21 +53,18 @@ export default function ChapterProgressBar({
 
                     return (
                         <div key={puzzle.id} className="flex-1 min-w-0 flex flex-col items-center relative z-10">
-                            <motion.button
-                                whileHover={canClick ? { scale: 1.15 } : {}}
-                                whileTap={canClick ? { scale: 0.95 } : {}}
-                                animate={isCurrent ? { scale: [1, 1.05, 1] } : {}}
-                                transition={isCurrent ? { repeat: Infinity, duration: 2 } : {}}
+                            <button
+                                type="button"
                                 onClick={() => canClick && onPuzzleClick(index)}
                                 disabled={isLocked}
-                                aria-label={`Case ${index + 1}: ${puzzle.title} — ${isCompleted ? 'Completed' : isCurrent ? 'Current' : 'Locked'}`}
-                                className={`w-8 max-w-full aspect-square rounded-full border-2 flex items-center justify-center text-xs font-bold transition-all shadow-md ${nodeStyle} ${canClick ? 'cursor-pointer' : isLocked ? 'cursor-not-allowed' : ''}`}
+                                aria-label={`Case ${index + 1}: ${puzzle.title} — ${solvedIds.has(puzzle.id) ? 'Solved' : isCompleted ? 'Answer shown' : isCurrent ? 'Current' : 'Locked'}`}
+                                className={`w-8 max-w-full aspect-square rounded-full border-2 flex items-center justify-center text-xs font-bold transition-all shadow-md ${nodeStyle} ${canClick ? 'cursor-pointer hover:scale-110 active:scale-95 motion-reduce:transform-none' : isLocked ? 'cursor-not-allowed' : ''}`}
                             >
-                                {isCompleted ? '✓' : isFinale ? '⚑' : index + 1}
-                            </motion.button>
+                                {solvedIds.has(puzzle.id) ? '✓' : isFinale ? '⚑' : index + 1}
+                            </button>
 
                             {/* Label below node, where six of them fit */}
-                            <span className={`mt-1 hidden text-xs font-semibold text-center leading-tight [@media(min-width:22em)]:block ${isCurrent ? 'text-story' : isCompleted ? 'text-done' : 'text-ink-soft'}`}>
+                            <span className={`mt-1 hidden text-xs font-semibold text-center leading-tight [@media(min-width:22em)]:block ${isCurrent ? 'text-story' : solvedIds.has(puzzle.id) ? 'text-done' : 'text-ink-soft'}`}>
                                 {isFinale ? 'Finale' : `Case ${index + 1}`}
                             </span>
                         </div>

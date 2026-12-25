@@ -28,7 +28,8 @@ export interface Chapter {
 
 export interface ChapterProgress {
     chapterId: string;
-    completedPuzzleIds: string[];
+    completedPuzzleIds: string[]; // Finished: solved, or given up on
+    revealedPuzzleIds?: string[]; // The finished ones the player gave up on
     currentPuzzleIndex: number;
     unlockedAt: string; // ISO timestamp
 }

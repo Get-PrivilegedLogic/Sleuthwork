@@ -4,8 +4,8 @@ import { BackLink } from '../components/BackLink';
 import { Layout } from '../components/Layout';
 import { StoryArt } from '../components/StoryArt';
 import { chapters, isWritten } from '../data/chapters';
-import { useChapterProgress } from '../hooks/useChapterProgress';
-import type { Chapter } from '../types/chapterTypes';
+import { getSolvedIds, useChapterProgress } from '../hooks/useChapterProgress';
+import type { Chapter, ChapterProgress } from '../types/chapterTypes';
 
 const chapterRange = (from: number, to: number) =>
   from === to ? `Chapter ${from} is` : `Chapters ${from} to ${to} are`;
@@ -18,11 +18,13 @@ const AVAILABILITY = (() => {
 })();
 
 /** A chapter the player has reached, with its artwork and what to do next. */
-function OpenChapter({ chapter, solved }: { chapter: Chapter; solved: number }) {
+function OpenChapter({ chapter, progress }: { chapter: Chapter; progress?: ChapterProgress }) {
+  const solved = getSolvedIds(progress).length;
+  const finished = progress?.completedPuzzleIds.length ?? 0;
   const total = chapter.puzzles.length;
   const written = isWritten(chapter);
-  const isComplete = written && solved >= total;
-  const action = isComplete ? 'Review' : solved > 0 ? 'Continue' : 'Start';
+  const isComplete = written && finished >= total;
+  const action = isComplete ? 'Review' : finished > 0 ? 'Continue' : 'Start';
 
   return (
     <div
@@ -134,7 +136,7 @@ export default function StoryModePage() {
           {chapters.map((chapter, index) => (
             <li key={chapter.id} className="animate-rise" style={{ animationDelay: `${index * 80}ms` }}>
               {isChapterUnlocked(chapter.id) ? (
-                <OpenChapter chapter={chapter} solved={getChapterProgress(chapter.id)?.completedPuzzleIds.length ?? 0} />
+                <OpenChapter chapter={chapter} progress={getChapterProgress(chapter.id)} />
               ) : (
                 <ClosedChapter chapter={chapter} />
               )}

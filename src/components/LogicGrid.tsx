@@ -1,8 +1,11 @@
-import { useState, useMemo, useCallback } from 'react';
-import type { GridCell } from '../types/puzzle';
-import type { Suspect, Weapon, Location, Motive } from '../types/puzzle';
+import { useRef, useState } from 'react';
+import { Eraser, Grid3x3 } from 'lucide-react';
+import type { GridCell, Location, Motive, Suspect, Weapon } from '../types/puzzle';
+import { useScrollsRight } from '../hooks/useScrollsRight';
 import { getIcon } from '../utils/iconMapping';
-import { motion, AnimatePresence } from 'framer-motion';
+import { hasMarks, markName, nextMark } from '../utils/marks';
+import { Mark } from './Mark';
+import { Panel } from './Panel';
 
 interface LogicGridProps {
   suspects: Suspect[];
@@ -10,285 +13,137 @@ interface LogicGridProps {
   locations: Location[];
   motives?: Motive[];
   grid: Record<string, GridCell>;
-  onCellClick: (key: string) => void;
-  onClearGrid?: () => void;
+  onChange: (grid: Record<string, GridCell>) => void;
+  onClear: () => void;
+  /** Keeps the marks readable but fixed, once the case is over */
+  locked?: boolean;
 }
 
-export default function LogicGrid({ suspects, weapons, locations, motives, grid, onCellClick, onClearGrid }: LogicGridProps) {
-  type GridTab = 'suspect-weapon' | 'suspect-location' | 'weapon-location' | 'suspect-motive' | 'weapon-motive' | 'location-motive';
-  const hasMotives = !!(motives && motives.length > 0);
-  const [activeGrid, setActiveGrid] = useState<GridTab>('suspect-weapon');
-  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+export default function LogicGrid({ suspects, weapons, locations, motives = [], grid, onChange, onClear, locked = false }: LogicGridProps) {
+  const groups = {
+    Suspect: { items: suspects, color: 'text-suspect' },
+    Weapon: { items: weapons, color: 'text-weapon' },
+    Location: { items: locations, color: 'text-place' },
+    Motive: { items: motives, color: 'text-motive' },
+  };
+  type Group = keyof typeof groups;
+  const pairs: [Group, Group][] = [
+    ['Suspect', 'Weapon'],
+    ['Suspect', 'Location'],
+    ['Weapon', 'Location'],
+  ];
+  if (motives.length > 0) pairs.push(['Suspect', 'Motive'], ['Weapon', 'Motive'], ['Location', 'Motive']);
 
-  const hasMarks = useMemo(() => Object.keys(grid).length > 0, [grid]);
+  const [active, setActive] = useState(0);
+  const [rowGroup, colGroup] = pairs[active] ?? pairs[0];
+  const rows = groups[rowGroup];
+  const cols = groups[colGroup];
+  const boxRef = useRef<HTMLDivElement>(null);
+  const { scrolls, hasMore } = useScrollsRight(boxRef, active);
+  const canClear = !locked && hasMarks(grid);
 
-  const getCellValue = useCallback((row: string, col: string): GridCell => {
-    return grid[`${row}-${col}`] || 'empty';
-  }, [grid]);
-
-  const handleCellClick = useCallback((row: string, col: string) => {
-    onCellClick(`${row}-${col}`);
-  }, [onCellClick]);
-
-  const renderCell = useCallback((value: GridCell) => {
-    return (
-      <AnimatePresence mode="wait">
-        {value === 'check' && (
-          <motion.span
-            key="check"
-            initial={{ scale: 0, rotate: -45 }}
-            animate={{ scale: 1, rotate: 0 }}
-            exit={{ scale: 0 }}
-            className="text-green-500 dark:text-green-400 text-2xl font-bold block"
+  return (
+    <Panel
+      title="Logic grid"
+      icon={Grid3x3}
+      tone="grid"
+      action={
+        <button
+          type="button"
+          onClick={() => {
+            if (window.confirm('Clear every mark on all the grids?')) onClear();
+          }}
+          disabled={!canClear}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-edge-quiet px-3 font-semibold text-bad transition-colors hover:bg-bad-soft disabled:cursor-not-allowed disabled:text-ink-soft disabled:opacity-60 disabled:hover:bg-transparent"
+        >
+          <Eraser aria-hidden="true" className="h-5 w-5" />
+          Clear grid
+        </button>
+      }
+    >
+      <div role="group" aria-label="Choose a grid" className="mb-4 flex flex-wrap gap-2">
+        {pairs.map(([row, col], index) => (
+          <button
+            key={row + col}
+            type="button"
+            aria-pressed={index === active}
+            onClick={() => setActive(index)}
+            className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
+              index === active
+                ? 'border-finch-fill bg-finch-fill text-white'
+                : 'border-edge-quiet text-ink hover:border-finch'
+            }`}
           >
-            ✓
-          </motion.span>
-        )}
-        {value === 'cross' && (
-          <motion.span
-            key="cross"
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0, opacity: 0 }}
-            className="text-red-500 dark:text-red-400 text-2xl font-bold block"
-          >
-            ✗
-          </motion.span>
-        )}
-      </AnimatePresence>
-    );
-  }, []);
+            {row} × {col}
+          </button>
+        ))}
+      </div>
 
-  const gridContent = useMemo(() => {
-    let rows: (Suspect | Weapon | Location | Motive)[] = [];
-    let cols: (Suspect | Weapon | Location | Motive)[] = [];
-    let rowColor = '';
-    let colColor = '';
+      <p className="mb-3 text-ink-soft">
+        Tap a square once to rule it out, twice to confirm it, and again to clear it.
+        {scrolls && ` Scroll sideways to see all ${cols.items.length} columns.`}
+      </p>
 
-    if (activeGrid === 'suspect-weapon') {
-      rows = suspects;
-      cols = weapons;
-      rowColor = 'text-purple-400';
-      colColor = 'text-orange-400';
-    } else if (activeGrid === 'suspect-location') {
-      rows = suspects;
-      cols = locations;
-      rowColor = 'text-purple-400';
-      colColor = 'text-blue-400';
-    } else if (activeGrid === 'weapon-location') {
-      rows = weapons;
-      cols = locations;
-      rowColor = 'text-orange-400';
-      colColor = 'text-blue-400';
-    } else if (activeGrid === 'suspect-motive') {
-      rows = suspects;
-      cols = motives!;
-      rowColor = 'text-purple-400';
-      colColor = 'text-pink-400';
-    } else if (activeGrid === 'weapon-motive') {
-      rows = weapons;
-      cols = motives!;
-      rowColor = 'text-orange-400';
-      colColor = 'text-pink-400';
-    } else {
-      rows = locations;
-      cols = motives!;
-      rowColor = 'text-blue-400';
-      colColor = 'text-pink-400';
-    }
-
-    return (
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr>
-              <th className="border border-gray-600 bg-gray-800/50 p-2 w-12"></th>
-              {cols.map((col) => (
-                <th
-                  key={col.name}
-                  className={`border border-gray-600 bg-gray-800/50 p-2 min-w-[60px] relative group ${colColor}`}
-                  onMouseEnter={() => setHoveredItem(col.name)}
-                  onMouseLeave={() => setHoveredItem(null)}
-                >
-                  <div className="flex flex-col items-center justify-center">
-                    {(() => {
-                      const Icon = getIcon(col.icon);
-                      return <Icon className="w-6 h-6" />;
-                    })()}
-                    {/* Tooltip */}
-                    {hoveredItem === col.name && (
-                      <div className="absolute top-full mt-1 bg-gray-900 text-white text-xs px-2 py-1 rounded whitespace-nowrap z-10 shadow-lg">
-                        {col.name}
-                      </div>
-                    )}
-                  </div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.name}>
-                <td
-                  className={`border border-gray-600 bg-gray-800/50 p-2 font-semibold text-center relative group ${rowColor}`}
-                  onMouseEnter={() => setHoveredItem(row.name)}
-                  onMouseLeave={() => setHoveredItem(null)}
-                >
-                  <div className="flex items-center justify-center">
-                    {(() => {
-                      const Icon = getIcon(row.icon);
-                      return <Icon className="w-6 h-6" />;
-                    })()}
-                    {/* Tooltip */}
-                    {hoveredItem === row.name && (
-                      <div className="absolute left-full ml-1 bg-gray-900 text-white text-xs px-2 py-1 rounded whitespace-nowrap z-10 shadow-lg">
-                        {row.name}
-                      </div>
-                    )}
-                  </div>
-                </td>
-                {cols.map((col) => {
-                  const cellValue = getCellValue(row.name, col.name);
+      {/* Bigger cases scroll sideways here, with the row names staying in view */}
+      <div className="relative -mx-1">
+        <div ref={boxRef} className="relative scroll-pl-[calc(min(9rem,24vw)+1rem)] overflow-x-auto px-1 pb-1">
+          <table className="w-full border-separate border-spacing-[4px]">
+            <caption className="sr-only">
+              {rowGroup} and {colGroup.toLowerCase()} marks
+            </caption>
+            <thead>
+              <tr>
+                <td className="sticky left-0 z-10 bg-white shadow-[0_0_0_4px_white] dark:bg-gray-800 dark:shadow-[0_0_0_4px_theme(colors.gray.800)]" />
+                {cols.items.map((col) => {
+                  const Icon = getIcon(col.icon);
                   return (
-                    <td
+                    <th
                       key={col.name}
-                      className="border border-gray-600 bg-gray-900/30 p-2 text-center cursor-pointer hover:bg-gray-700/50 transition-colors min-h-[60px] focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-gray-700/70"
-                      onClick={() => handleCellClick(row.name, col.name)}
-                      tabIndex={0}
-                      role="button"
-                      aria-label={`Mark ${row.name} and ${col.name} - Currently ${cellValue === 'empty' ? 'not marked' : cellValue}`}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          handleCellClick(row.name, col.name);
-                        }
-                      }}
+                      scope="col"
+                      className={`w-[min(8rem,24vw)] min-w-[min(4.5rem,24vw)] hyphens-auto break-words pb-1 align-bottom text-xs font-bold leading-tight sm:text-sm ${cols.color}`}
                     >
-                      {renderCell(cellValue)}
-                    </td>
+                      <Icon aria-hidden="true" className="mx-auto mb-1 h-5 w-5" />
+                      {col.name}
+                    </th>
                   );
                 })}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
-  }, [activeGrid, suspects, weapons, locations, hoveredItem, getCellValue, handleCellClick, renderCell]);
-
-  return (
-    <div className="bg-white dark:bg-gradient-to-br dark:from-gray-800 dark:to-gray-900 p-4 md:p-6 rounded-lg border-2 border-purple-500/30 shadow-lg transition-colors duration-300">
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl md:text-2xl font-bold text-finch flex items-center">
-          <span className="text-2xl mr-2">📊</span>
-          Logic Grid
-        </h2>
-        {onClearGrid && (
-          <button
-            onClick={onClearGrid}
-            disabled={!hasMarks}
-            className="text-xs font-semibold px-3 py-1.5 rounded bg-red-100 hover:bg-red-200 dark:bg-red-900/20 dark:hover:bg-red-900/40 text-red-600 dark:text-red-400 border border-red-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
-          >
-            <span>🗑️</span>
-            Clear Grid
-          </button>
+            </thead>
+            <tbody>
+              {rows.items.map((row) => (
+                <tr key={row.name}>
+                  <th
+                    scope="row"
+                    className={`sticky left-0 z-10 w-[min(9rem,24vw)] min-w-[min(5rem,24vw)] hyphens-auto break-words bg-white pr-1 text-left shadow-[0_0_0_4px_white] text-xs font-bold leading-tight dark:bg-gray-800 dark:shadow-[0_0_0_4px_theme(colors.gray.800)] sm:text-sm ${rows.color}`}
+                  >
+                    {row.name}
+                  </th>
+                  {cols.items.map((col) => {
+                    const cell = `${row.name}-${col.name}`;
+                    const value = grid[cell] ?? 'empty';
+                    return (
+                      <td key={col.name} className="p-0">
+                        <button
+                          type="button"
+                          disabled={locked}
+                          onClick={() => onChange({ ...grid, [cell]: nextMark[value] })}
+                          aria-label={`${row.name}, ${col.name}: ${markName[value]}`}
+                          className="block h-12 w-full rounded-lg border border-slate-500 bg-white transition-colors enabled:hover:bg-purple-50 dark:border-gray-500 dark:bg-gray-900/70 dark:enabled:hover:bg-gray-700"
+                        >
+                          <Mark value={value} drawn={!locked} />
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {hasMore && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-20 w-10 bg-gradient-to-l from-white dark:from-gray-800" />
         )}
       </div>
-
-      {/* Grid Selector */}
-      <div className="flex flex-wrap gap-2 mb-4">
-        <button
-          onClick={() => setActiveGrid('suspect-weapon')}
-          className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${activeGrid === 'suspect-weapon'
-            ? 'bg-purple-600 text-white'
-            : 'bg-gray-100 dark:bg-gray-700 text-ink-soft hover:bg-gray-200 dark:hover:bg-gray-600'
-            }`}
-        >
-          <span className="text-finch">👤</span>
-          <span className="dark:text-white">×</span>
-          <span className="text-orange-600 dark:text-orange-400">🔪</span>
-          <span className="hidden sm:inline">Suspect × Weapon</span>
-        </button>
-
-        <button
-          onClick={() => setActiveGrid('suspect-location')}
-          className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${activeGrid === 'suspect-location'
-            ? 'bg-purple-600 text-white'
-            : 'bg-gray-100 dark:bg-gray-700 text-ink-soft hover:bg-gray-200 dark:hover:bg-gray-600'
-            }`}
-        >
-          <span className="text-finch">👤</span>
-          <span className="dark:text-white">×</span>
-          <span className="text-blue-600 dark:text-blue-400">📍</span>
-          <span className="hidden sm:inline">Suspect × Location</span>
-        </button>
-
-        <button
-          onClick={() => setActiveGrid('weapon-location')}
-          className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${activeGrid === 'weapon-location'
-            ? 'bg-purple-600 text-white'
-            : 'bg-gray-100 dark:bg-gray-700 text-ink-soft hover:bg-gray-200 dark:hover:bg-gray-600'
-            }`}
-        >
-          <span className="text-orange-600 dark:text-orange-400">🔪</span>
-          <span className="dark:text-white">×</span>
-          <span className="text-blue-600 dark:text-blue-400">📍</span>
-          <span className="hidden sm:inline">Weapon × Location</span>
-        </button>
-
-        {hasMotives && (
-          <>
-            <button
-              onClick={() => setActiveGrid('suspect-motive')}
-              className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${activeGrid === 'suspect-motive'
-                ? 'bg-pink-600 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-ink-soft hover:bg-gray-200 dark:hover:bg-gray-600'
-                }`}
-            >
-              <span className="text-finch">👤</span>
-              <span className="dark:text-white">×</span>
-              <span className="text-pink-600 dark:text-pink-400">💭</span>
-              <span className="hidden sm:inline">Suspect × Motive</span>
-            </button>
-
-            <button
-              onClick={() => setActiveGrid('weapon-motive')}
-              className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${activeGrid === 'weapon-motive'
-                ? 'bg-pink-600 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-ink-soft hover:bg-gray-200 dark:hover:bg-gray-600'
-                }`}
-            >
-              <span className="text-orange-600 dark:text-orange-400">🔪</span>
-              <span className="dark:text-white">×</span>
-              <span className="text-pink-600 dark:text-pink-400">💭</span>
-              <span className="hidden sm:inline">Weapon × Motive</span>
-            </button>
-
-            <button
-              onClick={() => setActiveGrid('location-motive')}
-              className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${activeGrid === 'location-motive'
-                ? 'bg-pink-600 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-ink-soft hover:bg-gray-200 dark:hover:bg-gray-600'
-                }`}
-            >
-              <span className="text-blue-600 dark:text-blue-400">📍</span>
-              <span className="dark:text-white">×</span>
-              <span className="text-pink-600 dark:text-pink-400">💭</span>
-              <span className="hidden sm:inline">Location × Motive</span>
-            </button>
-          </>
-        )}
-      </div>
-
-      {/* Instructions */}
-      <p className="text-sm text-ink-soft mb-4">
-        <span className="font-semibold">How to use:</span> Hover over icons to see names. Click cells to mark them.
-        <span className="text-green-600 dark:text-green-400 ml-2">✓ = Yes</span>
-        <span className="text-red-600 dark:text-red-400 ml-2">✗ = No</span>
-      </p>
-
-      {/* Grid */}
-      {gridContent}
-    </div>
+    </Panel>
   );
 }

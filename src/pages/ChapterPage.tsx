@@ -1,12 +1,12 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { BackLink } from '../components/BackLink';
+import { CaseMessage } from '../components/CaseMessage';
 import { Layout } from '../components/Layout';
 import { StoryArt } from '../components/StoryArt';
 import { chapters, isWritten } from '../data/chapters';
-import { useChapterProgress } from '../hooks/useChapterProgress';
+import { getSolvedIds, useChapterProgress } from '../hooks/useChapterProgress';
 import ChapterProgressBar from '../components/ChapterProgressBar';
 import { BookOpen, Hourglass } from 'lucide-react';
-import { motion } from 'framer-motion';
 
 function ChapterArtwork({ chapterId }: { chapterId: string }) {
   return (
@@ -31,14 +31,9 @@ export default function ChapterPage() {
 
   if (!chapter) {
     return (
-      <Layout maxWidth="4xl" title="Chapter not found">
-        <div className="py-12 text-center">
-          <h2 className="text-2xl font-bold text-red-400 mb-2">Chapter not found</h2>
-          <Link to="/story" className="text-purple-400 hover:underline">
-            ← Back to Story Mode
-          </Link>
-        </div>
-      </Layout>
+      <CaseMessage title="Chapter not found" link={{ to: '/story', label: 'Back to Story Mode' }}>
+        There's no chapter at this address.
+      </CaseMessage>
     );
   }
 
@@ -50,6 +45,7 @@ export default function ChapterPage() {
 
   const total = chapter.puzzles.length;
   const completed = progress?.completedPuzzleIds.length ?? 0;
+  const solvedIds = getSolvedIds(progress);
   const isChapterComplete = total > 0 && completed >= total;
   const nextChapter = chapters.find((c) => c.chapterNumber === chapter.chapterNumber + 1);
   const nextPuzzleIndex = progress?.currentPuzzleIndex ?? 0;
@@ -86,16 +82,12 @@ export default function ChapterPage() {
               {chapter.puzzles.map((puzzle, index) => {
                 const canAccess = canAccessPuzzle(chapter.id, index);
                 const isCompleted = progress?.completedPuzzleIds.includes(puzzle.id) ?? false;
+                const isSolved = solvedIds.includes(puzzle.id);
                 const isCurrent = index === nextPuzzleIndex && !isCompleted;
                 const isFinale = index === total - 1;
 
                 return (
-                  <motion.div
-                    key={puzzle.id}
-                    initial={{ opacity: 0, x: -8 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.05 }}
-                  >
+                  <div key={puzzle.id} className="animate-rise" style={{ animationDelay: `${index * 50}ms` }}>
                     {canAccess ? (
                       <button
                         type="button"
@@ -105,14 +97,14 @@ export default function ChapterPage() {
                         <div className="flex items-center gap-3 shrink-0">
                           <span
                             className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm ${
-                              isCompleted
+                              isSolved
                                 ? 'bg-green-700 text-white'
                                 : isCurrent
                                   ? 'bg-amber-400 text-amber-950 ring-4 ring-amber-500/30'
-                                  : 'bg-gray-600 text-gray-300'
+                                  : 'bg-gray-600 text-white'
                             }`}
                           >
-                            {isCompleted ? '✓' : isFinale ? '⚑' : index + 1}
+                            {isSolved ? '✓' : isFinale ? '⚑' : index + 1}
                           </span>
                           <div>
                             <div className="font-bold text-ink">
@@ -121,6 +113,7 @@ export default function ChapterPage() {
                             <div className="text-xs text-ink-soft capitalize">
                               {puzzle.difficulty}
                               {isFinale ? ' · Finale' : ''}
+                              {isCompleted && !isSolved ? ' · Answer shown' : ''}
                             </div>
                           </div>
                         </div>
@@ -139,12 +132,12 @@ export default function ChapterPage() {
                           </span>
                           <div>
                             <div className="font-bold text-ink">{puzzle.title}</div>
-                            <div className="text-sm text-ink-soft">Locked. Solve the case before it first.</div>
+                            <div className="text-sm text-ink-soft">Locked. Finish the case before it first.</div>
                           </div>
                         </div>
                       </div>
                     )}
-                  </motion.div>
+                  </div>
                 );
               })}
             </div>

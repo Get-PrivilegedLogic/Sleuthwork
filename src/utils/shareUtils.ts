@@ -1,4 +1,4 @@
-import { formatDateString } from './dateUtils';
+import { formatDateString, formatDuration } from './dateUtils';
 
 /**
  * Formats puzzle results for sharing
@@ -9,13 +9,11 @@ export const formatShareText = (
     streak: number
 ): string => {
     const formattedDate = formatDateString(dateString);
-    const minutes = Math.floor(timeElapsed / 60);
-    const seconds = String(timeElapsed % 60).padStart(2, '0');
 
-    return `🔍 Murdle Daily Case Cracked!\n` +
+    return `🔍 Sleuthwork Daily Case cracked!\n` +
         `📅 ${formattedDate}\n` +
-        `⏱️ Time: ${minutes}:${seconds}\n` +
-        `🔥 Streak: ${streak} days\n\n` +
+        `⏱️ Time: ${formatDuration(timeElapsed)}\n` +
+        `🔥 Streak: ${streak} ${streak === 1 ? 'day' : 'days'}\n\n` +
         `Solve yours at: ${window.location.origin}/daily`;
 };
 

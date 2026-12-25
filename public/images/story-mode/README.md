@@ -20,6 +20,7 @@ If you replace an original, remake its copies too, or the site keeps showing the
 | Files | Used by | Shape |
 |-------|---------|-------|
 | `sized/rook-square-{240,480}` | Story Mode page | Centered square |
+| `sized/rook-face-square-{240,480}` | Story cases, beside Rook's name | 620 px square from left 1732, top 28 |
 | `sized/chapter-{1-5}-square-{240,480}` | Story Mode page | Centered square |
 | `sized/chapter-{1-5}-wide-{720,1344}` | Chapter pages | Centered 16:9 |
 | `hero/rook-*` | Home page | See `src/components/StoryHero.tsx` |

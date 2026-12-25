@@ -21,6 +21,23 @@
     --finch: theme('colors.purple.700'); /* Finch, daily and archive cases */
     --done: theme('colors.green.800');
     --done-soft: theme('colors.green.100');
+    --suspect: theme('colors.red.700'); /* the four things you match in a case */
+    --weapon: theme('colors.orange.800');
+    --place: theme('colors.blue.700');
+    --motive: theme('colors.pink.700');
+    --clue: theme('colors.emerald.800'); /* case sections */
+    --hint: theme('colors.yellow.800');
+    --bad: theme('colors.red.700'); /* wrong answers and clearing */
+    --story-soft: theme('colors.amber.50');
+    --finch-soft: theme('colors.purple.50');
+    --place-soft: theme('colors.blue.50');
+    --clue-soft: theme('colors.emerald.50');
+    --hint-soft: theme('colors.yellow.50');
+    --bad-soft: theme('colors.red.100');
+    --finch-fill: theme('colors.purple.700'); /* main buttons, the same in both themes */
+    --finch-fill-hover: theme('colors.purple.800');
+    --story-fill: theme('colors.amber.400');
+    --story-fill-hover: theme('colors.amber.300');
   }
 
   html.dark {
@@ -36,6 +53,26 @@
     --finch: theme('colors.purple.300');
     --done: theme('colors.green.300');
     --done-soft: theme('colors.green.900 / 70%');
+    --suspect: theme('colors.red.300');
+    --weapon: theme('colors.orange.300');
+    --place: theme('colors.blue.300');
+    --motive: theme('colors.pink.300');
+    --clue: theme('colors.emerald.300');
+    --hint: theme('colors.yellow.300');
+    --bad: theme('colors.red.300');
+    --story-soft: theme('colors.amber.950 / 50%');
+    --finch-soft: theme('colors.purple.950 / 60%');
+    --place-soft: theme('colors.blue.950 / 60%');
+    --clue-soft: theme('colors.emerald.950 / 65%');
+    --hint-soft: theme('colors.yellow.950 / 65%');
+    --bad-soft: theme('colors.red.950 / 70%');
+  }
+
+  /* Avoids a lone word on the last line */
+  p,
+  dd,
+  li {
+    text-wrap: pretty;
   }
 
   html,

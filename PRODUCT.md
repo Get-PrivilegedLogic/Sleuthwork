@@ -44,7 +44,7 @@ Today, carried facts appear only within a chapter. Continuity between chapters i
 - Difficulty levels: easy, medium, hard, ludicrous.
 - Grid cells have three states: empty, check, cross. The grid shows one category pair at a time.
 - Light and dark themes both exist; the first visit follows the system setting.
-- Success and failure sounds on classic and daily cases load from a third-party host.
+- Giving up shows the answer but never counts as a solve. On today's Daily Case it ends the streak, unless that day's case was already solved. In Story Mode the next case still opens.
 
 **Story content status:** Chapter 1 has six complete cases. Chapters 2 to 5 each hold one placeholder that shows "Coming soon".
 
@@ -52,7 +52,6 @@ Today, carried facts appear only within a chapter. Continuity between chapters i
 
 **Undecided:**
 - Whether Story Mode will carry ads. The story design doc plans slots; this is not confirmed.
-- Whether "Murdle" must be removed everywhere players see it. The daily share text in `src/utils/shareUtils.ts` still says "Murdle Daily Case Cracked!".
 - Whether the current Story Mode artwork is final.
 - Which audience wins when their needs conflict.
 

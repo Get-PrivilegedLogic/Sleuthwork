@@ -1,28 +1,16 @@
-import { Suspense, useEffect, type ComponentType } from 'react';
+import { Suspense, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import HomePage from './pages/HomePage';
 import { ThemeProvider } from './context/ThemeContext';
 import { useScrollToTop } from './hooks/usePageArrival';
 import { lazyPage } from './utils/lazyPage';
 
-/** Loads a page that uses framer-motion together with its reduced-motion settings. */
-const withMotion = (load: () => Promise<{ default: ComponentType }>) => async () => {
-  const [{ default: Page }, { default: MotionPage }] = await Promise.all([load(), import('./components/MotionPage')]);
-  return {
-    default: () => (
-      <MotionPage>
-        <Page />
-      </MotionPage>
-    ),
-  };
-};
-
 const loadPage = {
-  daily: withMotion(() => import('./pages/DailyPuzzlePage')),
-  puzzle: withMotion(() => import('./pages/PuzzlePage')),
+  daily: () => import('./pages/DailyPuzzlePage'),
+  puzzle: () => import('./pages/PuzzlePage'),
   story: () => import('./pages/StoryModePage'),
-  chapter: withMotion(() => import('./pages/ChapterPage')),
-  chapterPuzzle: withMotion(() => import('./pages/ChapterPuzzlePage')),
+  chapter: () => import('./pages/ChapterPage'),
+  chapterPuzzle: () => import('./pages/ChapterPuzzlePage'),
   archive: () => import('./pages/PuzzleArchive'),
   notFound: () => import('./pages/NotFoundPage'),
 };

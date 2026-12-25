@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, X } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import type { GridCell } from '../types/puzzle';
+import { markName, nextMark } from '../utils/marks';
+import { Mark } from './Mark';
 
 const SUSPECTS = ['Butler', 'Raven', 'Cook'] as const;
 const ROOMS = ['Kitchen', 'Study', 'Attic'] as const;
@@ -21,22 +23,6 @@ const workedMark = (suspect: Suspect, room: Room): GridCell | null => {
   if (suspect !== 'Butler' && room !== 'Kitchen') return null;
   return suspect === 'Butler' && room === 'Kitchen' ? 'check' : 'cross';
 };
-
-/** Same order as the grid in real cases. */
-const nextMark: Record<GridCell, GridCell> = { empty: 'cross', cross: 'check', check: 'empty' };
-const markName: Record<GridCell, string> = { empty: 'not marked', cross: 'ruled out', check: 'confirmed' };
-
-function Mark({ value, drawn = false }: { value: GridCell; drawn?: boolean }) {
-  if (value === 'empty') return null;
-  const Icon = value === 'check' ? Check : X;
-  return (
-    <Icon
-      aria-hidden="true"
-      strokeWidth={3}
-      className={`mx-auto h-6 w-6 max-w-full ${value === 'check' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'} ${drawn ? (value === 'check' ? 'draw-check' : 'draw-cross') : ''}`}
-    />
-  );
-}
 
 interface PracticeCaseProps {
   /** Where to send the player once they've solved it */

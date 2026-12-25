@@ -61,7 +61,7 @@ export const puzzle5: Puzzle = {
       description: 'Silk scarf from the lost and found, 60 inches long.',
       weight: 'Light-weight',
       type: 'Other',
-      icon: 'user'
+      icon: 'cloth'
     }
   ],
   locations: [

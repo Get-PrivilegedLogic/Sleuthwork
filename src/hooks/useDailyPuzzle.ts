@@ -1,61 +1,81 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import type { Puzzle, GridCell } from '../types/puzzle';
-import { STORAGE_KEYS, LAUNCH_EPOCH } from '../constants';
-import { getTodayDateString, getDaysDifference, getDaysSinceLaunch } from '../utils/dateUtils';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { GridCell, Puzzle } from '../types/puzzle';
+import { LAUNCH_EPOCH, STORAGE_KEYS } from '../constants';
+import { addDays, getDaysDifference, getDaysSinceLaunch, getTodayDateString } from '../utils/dateUtils';
+import { hasMarks, toMarks } from '../utils/marks';
+import { getLiveStreak, isDailyRevealed, readSolvedDailyDates, recordDailySolve, saveSolvedDates } from '../utils/playerStats';
 import { generatePuzzle } from '../utils/puzzleGenerator';
-import { recordDailySolve } from '../utils/playerStats';
+import { readCount, readJson, readString, removeKey, writeString } from '../utils/storage';
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Where a day's progress is saved. Today's case has its own keys, reused each day. */
+const getKeys = (date: string, isHistorical: boolean) =>
+    isHistorical
+        ? { completed: `daily-completed-${date}`, grid: `daily-grid-${date}`, time: `daily-time-${date}` }
+        : {
+              completed: STORAGE_KEYS.DAILY_PUZZLE_COMPLETED,
+              grid: STORAGE_KEYS.DAILY_PUZZLE_GRID,
+              time: STORAGE_KEYS.DAILY_PUZZLE_TIME,
+          };
 
 /**
- * Hook for managing daily puzzle state and logic
+ * Today's keys still hold the last day played on the first visit of a new day.
+ * Files that progress under its own date, where the past case picks it up.
  */
-export function useDailyPuzzle(targetDate?: string) {
-    const today = getTodayDateString();
-    const activeDate = targetDate || today;
-    const storedDate = localStorage.getItem(STORAGE_KEYS.DAILY_PUZZLE_DATE);
-    const isNewDay = storedDate !== today;
-    const isHistorical = !!targetDate && targetDate !== today;
+const startNewDay = (today: string) => {
+    const lastDate = readString(STORAGE_KEYS.DAILY_PUZZLE_DATE);
+    if (lastDate === today) return;
 
-    // Initialize state based on whether it's a new day
-    const [currentDate] = useState(activeDate);
-    const [isCompleted, setIsCompleted] = useState(() => {
-        const key = isHistorical ? `daily-completed-${activeDate}` : STORAGE_KEYS.DAILY_PUZZLE_COMPLETED;
-        if (isHistorical) return localStorage.getItem(key) === 'true';
-        if (isNewDay) return false;
-        return localStorage.getItem(STORAGE_KEYS.DAILY_PUZZLE_COMPLETED) === 'true';
-    });
-    const [gridState, setGridState] = useState<Record<string, GridCell>>(() => {
-        const key = isHistorical ? `daily-grid-${activeDate}` : STORAGE_KEYS.DAILY_PUZZLE_GRID;
-        if (!isHistorical && isNewDay) return {};
-        const saved = localStorage.getItem(key);
-        return saved ? JSON.parse(saved) : {};
-    });
-    const [timeElapsed, setTimeElapsed] = useState(() => {
-        const key = isHistorical ? `daily-time-${activeDate}` : STORAGE_KEYS.DAILY_PUZZLE_TIME;
-        if (!isHistorical && isNewDay) return 0;
-        return parseInt(localStorage.getItem(key) || '0');
-    });
-    const [streak, setStreak] = useState(() =>
-        parseInt(localStorage.getItem(STORAGE_KEYS.DAILY_STREAK) || '0')
-    );
-    const [lastCompletedDate, setLastCompletedDate] = useState(() =>
-        localStorage.getItem(STORAGE_KEYS.LAST_COMPLETED_DATE) || ''
-    );
-
-    // Get today's puzzle based on date
-    const dailyPuzzle = useMemo((): Puzzle => {
-        const dayNumber = getDaysSinceLaunch(LAUNCH_EPOCH, currentDate);
-        return generatePuzzle(currentDate, `daily-${dayNumber}`);
-    }, [currentDate]);
-
-    // Clear localStorage for new day on mount (only for today's puzzle)
-    useEffect(() => {
-        if (isNewDay && !isHistorical) {
-            localStorage.removeItem(STORAGE_KEYS.DAILY_PUZZLE_COMPLETED);
-            localStorage.removeItem(STORAGE_KEYS.DAILY_PUZZLE_GRID);
-            localStorage.removeItem(STORAGE_KEYS.DAILY_PUZZLE_TIME);
-            localStorage.setItem(STORAGE_KEYS.DAILY_PUZZLE_DATE, today);
+    const current = getKeys(today, false);
+    if (lastDate && DATE_PATTERN.test(lastDate)) {
+        const past = getKeys(lastDate, true);
+        const isSolved = readString(current.completed) === 'true';
+        const grid = toMarks(readJson(current.grid));
+        if (hasMarks(grid) && readString(past.completed) !== 'true') writeString(past.grid, JSON.stringify(grid));
+        if (isSolved) {
+            writeString(past.completed, 'true');
+            writeString(past.time, String(readCount(current.time)));
         }
-    }, [isNewDay, isHistorical, today]); // Run once on mount or if day changes
+    }
+    Object.values(current).forEach(removeKey);
+    writeString(STORAGE_KEYS.DAILY_PUZZLE_DATE, today);
+};
+
+/** Yesterday's date, if that case has marks but was neither solved nor given up. */
+const findUnfinished = (today: string): string | null => {
+    const yesterday = addDays(today, -1);
+    const { completed, grid } = getKeys(yesterday, true);
+    const isOpen = readString(completed) !== 'true' && !isDailyRevealed(yesterday);
+    return isOpen && hasMarks(toMarks(readJson(grid))) ? yesterday : null;
+};
+
+/** Progress on a daily case: today's, or a past one when given its date. */
+export function useDailyPuzzle(targetDate?: string) {
+    // Fixed for as long as the page is open; a new day reloads it
+    const [{ currentDate, isHistorical, unfinishedDate }] = useState(() => {
+        const today = getTodayDateString();
+        const isPast = !!targetDate && targetDate !== today;
+        // Also before opening a past case, which may be the one to file. Safe to run twice
+        startNewDay(today);
+        return {
+            currentDate: targetDate || today,
+            isHistorical: isPast,
+            unfinishedDate: isPast ? null : findUnfinished(today),
+        };
+    });
+    const keys = useMemo(() => getKeys(currentDate, isHistorical), [currentDate, isHistorical]);
+
+    const [isCompleted, setIsCompleted] = useState(() => readString(keys.completed) === 'true');
+    const [isRevealed, setIsRevealed] = useState(() => !isHistorical && isDailyRevealed(currentDate));
+    const [gridState, setGridState] = useState<Record<string, GridCell>>(() => toMarks(readJson(keys.grid)));
+    const [timeElapsed, setTimeElapsed] = useState(() => readCount(keys.time));
+    const [streak, setStreak] = useState(() => getLiveStreak(getTodayDateString()));
+
+    const puzzle = useMemo(
+        (): Puzzle => generatePuzzle(currentDate, `daily-${getDaysSinceLaunch(LAUNCH_EPOCH, currentDate)}`),
+        [currentDate]
+    );
 
     // Check for new day periodically and on focus
     useEffect(() => {
@@ -63,103 +83,73 @@ export function useDailyPuzzle(targetDate?: string) {
         if (isHistorical) return;
 
         const checkForNewDay = () => {
-            const today = getTodayDateString();
-            if (today !== currentDate) {
-                // New day detected! Reload the page to reset state
-                window.location.reload();
-            }
+            if (getTodayDateString() !== currentDate) window.location.reload();
         };
-
-        // Check when user returns to tab
         window.addEventListener('focus', checkForNewDay);
-
-        // Check every minute
         const interval = setInterval(checkForNewDay, 60000);
-
         return () => {
             window.removeEventListener('focus', checkForNewDay);
             clearInterval(interval);
         };
     }, [currentDate, isHistorical]);
 
-    // Save grid state to localStorage whenever it changes
-    useEffect(() => {
-        if (Object.keys(gridState).length > 0) {
-            const key = isHistorical ? `daily-grid-${currentDate}` : STORAGE_KEYS.DAILY_PUZZLE_GRID;
-            localStorage.setItem(key, JSON.stringify(gridState));
-        }
-    }, [gridState, isHistorical, currentDate]);
+    const updateGridState = useCallback(
+        (grid: Record<string, GridCell>) => {
+            setGridState(grid);
+            writeString(keys.grid, JSON.stringify(grid));
+        },
+        [keys]
+    );
 
-    // Save time elapsed to localStorage
-    useEffect(() => {
-        if (timeElapsed > 0) {
-            const key = isHistorical ? `daily-time-${currentDate}` : STORAGE_KEYS.DAILY_PUZZLE_TIME;
-            localStorage.setItem(key, String(timeElapsed));
-        }
-    }, [timeElapsed, isHistorical, currentDate]);
-
-    // Update streak based on completion
-    const updateStreak = useCallback((completionDate: string): number => {
-        if (!lastCompletedDate) {
-            // First time completing a puzzle
-            return 1;
-        }
-
-        const daysDiff = getDaysDifference(lastCompletedDate, completionDate);
-
-        if (daysDiff === 1) {
-            // Consecutive day! Increment streak
-            return streak + 1;
-        } else if (daysDiff === 0) {
-            // Same day (shouldn't happen, but handle it)
-            return streak;
-        } else {
-            // Streak broken! Reset to 1
-            return 1;
-        }
-    }, [lastCompletedDate, streak]);
-
-    // Mark puzzle as complete
-    const markComplete = useCallback((finalTime: number) => {
-        if (isHistorical) {
-            setIsCompleted(true);
-            setTimeElapsed(finalTime);
-            localStorage.setItem(`daily-completed-${currentDate}`, 'true');
-            localStorage.setItem(`daily-time-${currentDate}`, String(finalTime));
-            return; // Don't update streaks for historical
-        }
-
-        // Before the streak changes: the old streak is evidence of earlier solves
-        recordDailySolve(currentDate);
-
-        const newStreak = updateStreak(currentDate);
-
+    const markComplete = (finalTime: number) => {
         setIsCompleted(true);
-        setStreak(newStreak);
-        setLastCompletedDate(currentDate);
         setTimeElapsed(finalTime);
 
-        // Save to localStorage
-        localStorage.setItem(STORAGE_KEYS.DAILY_PUZZLE_COMPLETED, 'true');
-        localStorage.setItem(STORAGE_KEYS.DAILY_STREAK, String(newStreak));
-        localStorage.setItem(STORAGE_KEYS.LAST_COMPLETED_DATE, currentDate);
-        localStorage.setItem(STORAGE_KEYS.DAILY_PUZZLE_TIME, String(finalTime));
-    }, [currentDate, updateStreak, isHistorical]);
+        // Past cases leave the streak alone
+        if (!isHistorical) {
+            // Before the streak changes: the old streak is evidence of earlier solves
+            recordDailySolve(currentDate);
 
-    // Update grid state
-    const updateGridState = useCallback((newGridState: Record<string, GridCell>) => {
-        setGridState(newGridState);
-    }, []);
+            const lastSolved = readString(STORAGE_KEYS.LAST_COMPLETED_DATE);
+            const daysSince = lastSolved ? getDaysDifference(lastSolved, currentDate) : NaN;
+            const newStreak = daysSince === 1 ? streak + 1 : daysSince === 0 ? Math.max(1, streak) : 1;
+            setStreak(newStreak);
+            writeString(STORAGE_KEYS.DAILY_STREAK, String(newStreak));
+            writeString(STORAGE_KEYS.LAST_COMPLETED_DATE, currentDate);
+        }
+        writeString(keys.completed, 'true');
+        writeString(keys.time, String(finalTime));
+    };
+
+    /** Giving up ends the streak, unless this day's case was solved already. */
+    const endsStreak = !isHistorical && streak > 0 && !readSolvedDailyDates(currentDate).has(currentDate);
+
+    /** Shows today's answer. The case is closed for the day and doesn't count as solved. */
+    const giveUp = () => {
+        if (isHistorical) return;
+        if (endsStreak) {
+            // The streak is evidence of earlier solves, so write those down before it goes
+            saveSolvedDates(currentDate);
+            setStreak(0);
+            writeString(STORAGE_KEYS.DAILY_STREAK, '0');
+        }
+        setIsRevealed(true);
+        writeString(STORAGE_KEYS.DAILY_PUZZLE_REVEALED, currentDate);
+    };
 
     return {
-        puzzle: dailyPuzzle,
+        puzzle,
         currentDate,
+        isHistorical,
         isCompleted,
+        isRevealed,
         gridState,
         timeElapsed,
         streak,
-        lastCompletedDate,
+        unfinishedDate,
+        endsStreak,
         markComplete,
+        giveUp,
         updateGridState,
     };
 }
